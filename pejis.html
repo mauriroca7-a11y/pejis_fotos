@@ -181,6 +181,33 @@ form input:focus,form select:focus,form textarea:focus{outline:2px solid var(--g
 .stg .stat{padding:16px 6px;font-size:13.5px}
 .stg .stat b{font-size:30px}
 iframe.map{width:100%;height:200px;border:0;border-radius:12px;margin:8px 0}
+.busca{width:100%;padding:14px 18px;border-radius:30px;border:0;background:#fff;font-size:15px;box-shadow:0 3px 12px #0a5a1c26;margin-bottom:14px}
+.cats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.cat{position:relative;display:flex;flex-direction:column;border-radius:16px;overflow:hidden;color:#fff;text-align:left;box-shadow:0 3px 10px #0a5a1c33}
+.cat .e{display:flex;align-items:center;justify-content:center;height:74px;font-size:42px}
+.cat .l{display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:40px;padding:5px 9px;background:#0004;font-weight:700;font-size:12px;line-height:1.15;overflow-wrap:anywhere}
+.cat .l i{font-style:normal;font-size:18px}
+.cat .c{position:absolute;right:7px;top:7px;min-width:22px;padding:2px 6px;border-radius:12px;background:#0007;font-size:12px;font-weight:700;text-align:center}
+.fila{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-left:14px;margin:0 -14px;padding:0 14px 6px;scrollbar-width:none;position:relative}
+.fila::-webkit-scrollbar{display:none}
+.poster{position:relative;flex:0 0 78%;height:158px;border-radius:var(--r);overflow:hidden;color:#fff;text-align:left;scroll-snap-align:start;box-shadow:0 3px 10px #0003}
+.poster:only-child{flex-basis:100%}
+.poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.poster:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0000 25%,#000b)}
+.poster .em{position:absolute;right:12px;top:8px;font-size:54px;opacity:.9}
+.poster .in{position:absolute;left:14px;right:14px;bottom:10px;z-index:2;display:block;text-shadow:0 1px 4px #000a}
+.poster b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:17px;line-height:1.2;overflow-wrap:anywhere}
+.poster small{display:block;font-size:12.5px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prev{display:block;width:100%;height:130px;border-radius:14px;object-fit:cover;margin:6px 0}
+.visor{position:relative;margin:-14px -14px 0;background:#000;min-height:220px;display:flex;align-items:center;justify-content:center}
+.visor img,.visor video{width:100%;max-height:72dvh;object-fit:contain;display:block}
+.visor .fl{position:absolute;top:50%;margin-top:-23px;width:46px;height:46px;border-radius:50%;background:#0009;color:#fff;font-size:28px;display:flex;align-items:center;justify-content:center;z-index:2}
+.visor .n{position:absolute;right:10px;top:10px;background:#0009;color:#fff;font-size:12.5px;padding:4px 10px;border-radius:12px}
+.visor .full{position:absolute;left:10px;top:10px;background:#0009;color:#fff;font-size:13px;padding:6px 12px;border-radius:14px}
+#lb .st img{width:100%;height:100%}
+#lb .st.zoom{display:block;overflow:auto}
+#lb .st.zoom img{width:260%;height:auto;max-width:none;max-height:none;min-height:100%}
+#lb .st.zoom .nv{display:none}
 </style>
 <style>
 /* barra inferior siempre fija */
@@ -258,6 +285,8 @@ async function render(){
   if(o.after)o.after();
 }
 /* ================= Componentes ================= */
+const FONDOS=[['#ff512f','#dd2476'],['#4776e6','#8e54e9'],['#11998e','#38ef7d'],['#f7971e','#ffb200'],['#00b4db','#0066a8'],['#834d9b','#d04ed6'],['#ee0979','#ff6a00'],['#0f9b8e','#2b5876']];
+const fondo=k=>{const c=FONDOS[[...String(k)].reduce((a,x)=>(a*31+x.charCodeAt(0))>>>0,7)%FONDOS.length];return `background:linear-gradient(135deg,${c[0]},${c[1]})`};
 function av(m,s=76){const b=m.badge==='crown'?'<i class="b crown">👑</i>':m.badge==='heart'?'<i class="b heart">❤️</i>':m.badge==='star'?'<i class="b star">⭐</i>':'';return `<div class="av" style="--s:${s}px">${m.photo?`<img src="${m.photo}" alt="">`:`<span>${esc((m.name||'?').trim()[0]||'?').toUpperCase()}</span>`}${b}</div>`}
 const empty=(e,t)=>`<div class="empty"><span class="em">${e}</span>${t}</div>`;
 function sheet(title,body){$('#modal').innerHTML=`<div class="sheet-bg" data-act="closeModal"></div><div class="sheet"><div class="sh-h"><b>${title}</b><button class="x" data-act="closeModal">${ic('close')}</button></div><div class="sh-b">${body}</div></div>`;$('#modal').classList.add('on')}
@@ -278,8 +307,7 @@ R.home=async()=>{
   return{top:`<button data-act="menu">${ic('menu')}</button><div class="t"><span class="logo">PEJIS</span></div><button data-act="bell">${ic('bell')}</button>`,
   body:`<div class="pad">
   <div class="card"><div class="hello"><div class="cr">✝</div><div><h2>¡Hola, Pejis!</h2><p>Que Dios bendiga nuestro grupo.</p></div></div><div class="verse">“${esc(v[0])}”<b>— ${esc(v[1])}</b></div></div>
-  <div class="sec"><h3>Último Evento</h3><a data-go="events">Ver todos ›</a></div>
-  ${e?evCard(e):`<div class="card">${empty('📅','Aún no hay eventos.<br>¡Crea el primero!')}<div style="padding:0 16px 16px"><button class="btn" data-act="newEvent">${ic('add')} Nuevo evento</button></div></div>`}
+  <div id="filas"></div>
   <div class="grid6">
    <button class="tile" data-go="events">${ic('cal')}Eventos</button>
    <button class="tile" data-go="notes">${ic('note')}Mi Bloc</button>
@@ -288,7 +316,7 @@ R.home=async()=>{
    <button class="tile" data-go="members">${ic('group')}Miembros</button>
    <button class="tile" data-go="recuerdos">${ic('photo')}Recuerdos</button>
   </div></div>`}};
-function evCard(e){return `<button class="evc" data-go="event/${e.id}">${e.cover?`<img src="${e.cover}" alt="">`:''}<div class="in"><b>${esc(e.title)}</b><small>${ic('cal').replace('class="ic"','class="ic" style="width:15px;height:15px"')} ${fr(e.start,e.end)}${e.nP?` &nbsp;·&nbsp; 🖼 +${e.nP}`:''}</small></div></button>`}
+function evCard(e){return `<button class="evc" style="${fondo(e.id)}" data-go="event/${e.id}">${e.cover?`<img src="${e.cover}" alt="">`:''}<div class="in"><b>${esc(e.title)}</b><small>${ic('cal').replace('class="ic"','class="ic" style="width:15px;height:15px"')} ${fr(e.start,e.end)}${e.nP?` &nbsp;·&nbsp; 🖼 +${e.nP}`:''}</small></div></button>`}
 
 R.members=async()=>({title:'Nuestros Pejis',right:`<button data-act="newMember">${ic('add')}</button>`,
   body:S.members.length?`<div class="mgrid">${S.members.slice().sort((a,b)=>(a.created||0)-(b.created||0)).map(m=>`<button class="mi" data-go="member/${m.id}">${av(m)}<b>${esc(m.name)}</b><small>${esc(m.nick||m.role||'')}</small></button>`).join('')}</div><div style="padding:0 14px"><button class="btn" data-act="newMember">${ic('add')} Añadir Peji</button></div>`:`${empty('👥','Todavía no hay Pejis.<br>Añade al primero del grupo.')}<div style="padding:0 14px"><button class="btn" data-act="newMember">${ic('add')} Añadir Peji</button></div>`});
@@ -316,7 +344,7 @@ R.event=async id=>{
   const e=byId(S.events,id);if(!e)return{title:'Evento',body:empty('🤷','No encontré ese evento.')};
   const att=(e.att||[]).map(i=>byId(S.members,i)).filter(Boolean);
   return{title:'Evento',right:`<button data-act="editEvent" data-id="${id}">${ic('edit')}</button>`,
-  body:`<div class="hero">${e.cover?`<img src="${e.cover}" alt="">`:'<div class="ph">🙌</div>'}</div>
+  body:`<div class="hero" style="${fondo(e.id)}">${e.cover?`<img src="${e.cover}" alt="">`:'<div class="ph">🙌</div>'}</div>
   <div class="card up"><h2>${esc(e.title)}</h2>
    <div class="meta">${ic('cal')}${fr(e.start,e.end)}</div>
    ${e.place?`<div class="meta">${ic('place')}${esc(e.place)}</div>`:''}
@@ -346,8 +374,20 @@ R.games=async()=>({title:'Juegos y Trivias',body:`<div class="pad">
   <button class="gcard g3" data-go="game/memory"><span class="ei">🃏</span><div><b>Memory Pejis</b><small>Encuentra las parejas</small><span class="pl">Jugar ▶</span></div></button>
   <p class="note-t">Las preguntas de Trivia Pejis salen de los datos de los miembros y de las que tú agregues.</p></div>`});
 
-R.places=async()=>({title:'Lugares',right:`<button data-act="newPlace">${ic('add')}</button>`,
-  body:`<div class="pad">${S.places.length?`<div class="card list">${S.places.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(p=>`<button class="it" data-act="openPlace" data-id="${p.id}">${p.photo?`<img src="${p.photo}" style="width:54px;height:54px;border-radius:12px;object-fit:cover" alt="">`:`<span style="width:54px;height:54px;border-radius:12px;background:var(--g4);color:var(--g2);display:flex;align-items:center;justify-content:center">${ic('place')}</span>`}<div class="m"><b>${esc(p.name)}</b><small>${p.date?fdn(p.date):''}${p.note?' · '+esc(p.note.slice(0,40)):''}</small></div><span class="ch">›</span></button>`).join('')}</div>`:empty('📍','Guarda los lugares donde hemos estado.')}<div style="margin-top:14px"><button class="btn" data-act="newPlace">${ic('add')} Añadir lugar</button></div></div>`});
+const CATS=[['comidas','🍔','Comidas'],['restaurantes','🍽️','Restaurantes'],['mercados','🛒','Mercados'],['parques','🌳','Parques'],['cines','🎬','Cines'],['circos','🎪','Circos'],['tiendas','🛍️','Tiendas'],['gasolineras','⛽','Gasolineras'],['farmacias','💊','Farmacias'],['hoteles','🛏️','Hoteles'],['gimnasios','🏋️','Gimnasios'],['eventos','🌟','Eventos'],['piscinas','🏖️','Piscinas y balnearios'],['iglesias','⛪','Iglesias'],['otros','🔎','Otros']];
+const VERDES=[['#2ea94a','#157f2c'],['#157f2c','#0a5a1c'],['#43b05c','#1d6b30'],['#1f9d6b','#0b5d45'],['#6aa83a','#35691b']];
+const catDe=p=>CATS.some(c=>c[0]===p.cat)?p.cat:'otros';
+const listaLugares=l=>`<div class="card list">${l.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(p=>`<button class="it" data-act="openPlace" data-id="${p.id}">${p.photo?`<img src="${p.photo}" style="width:54px;height:54px;border-radius:12px;object-fit:cover" alt="">`:`<span style="width:54px;height:54px;border-radius:12px;background:var(--g4);display:flex;align-items:center;justify-content:center;font-size:26px">${CATS.find(c=>c[0]===catDe(p))[1]}</span>`}<div class="m"><b>${esc(p.name)}</b><small>${p.date?fdn(p.date):''}${p.note?' · '+esc(p.note.slice(0,40)):''}</small></div><span class="ch">›</span></button>`).join('')}</div>`;
+R.places=async id=>{const cat=CATS.find(c=>c[0]===id);
+  const boton=`<div style="margin-top:14px"><button class="btn" data-act="newPlace" data-cat="${cat?cat[0]:''}">${ic('add')} Añadir lugar</button></div>`;
+  const right=`<button data-act="newPlace" data-cat="${cat?cat[0]:''}">${ic('add')}</button>`;
+  if(cat){const l=S.places.filter(p=>catDe(p)===cat[0]);
+    return{title:cat[2],right,body:`<div class="pad">${l.length?listaLugares(l):empty(cat[1],'Todavía no hay lugares aquí.')}${boton}</div>`}}
+  return{title:'Lugares',right,body:`<div class="pad"><input class="busca" id="buscaLugar" type="search" placeholder="🔍 Buscar lugares…" autocomplete="off"><div id="halla"></div>
+  <div class="cats">${CATS.map((c,i)=>{const n=S.places.filter(p=>catDe(p)===c[0]).length,v=VERDES[i%VERDES.length];return `<button class="cat" data-go="places/${c[0]}" style="background:linear-gradient(160deg,${v[0]},${v[1]})">${n?`<span class="c">${n}</span>`:''}<span class="e">${c[1]}</span><span class="l">${c[2]}<i>›</i></span></button>`}).join('')}</div>${boton}</div>`,
+  after:()=>{const q=$('#buscaLugar'),limpio=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+    q.oninput=()=>{const t=limpio(q.value.trim()),l=t?S.places.filter(p=>limpio(p.name+' '+p.note+' '+CATS.find(c=>c[0]===catDe(p))[2]).includes(t)):[];
+      $('.cats').style.display=t?'none':'';$('#halla').innerHTML=t?(l.length?listaLugares(l):empty('🔎','No encontré nada.')):''}}}};
 
 R.stats=async()=>{
   const nP=S.events.reduce((a,e)=>a+(e.nP||0),0),nV=S.events.reduce((a,e)=>a+(e.nV||0),0);
@@ -389,7 +429,8 @@ function memberForm(m={}){TMP={};sheet(m.id?'Editar Peji':'Añadir Peji',`<form 
  <label>Dato curioso / notas<textarea name="note" style="min-height:80px">${esc(m.note)}</textarea></label>
  <label>Insignia<select name="badge"><option value="">Ninguna</option><option value="crown" ${m.badge==='crown'?'selected':''}>👑 Corona</option><option value="heart" ${m.badge==='heart'?'selected':''}>❤️ Corazón</option><option value="star" ${m.badge==='star'?'selected':''}>⭐ Estrella</option></select></label>
  <div class="row" style="margin-top:16px">${m.id?`<button type="button" class="btn red" data-act="delMember" data-id="${m.id}">Eliminar</button>`:''}<button class="btn">Guardar</button></div></form>`)}
-function eventForm(e={}){const att=e.att||[];sheet(e.id?'Editar evento':'Nuevo evento',`<form data-form="event" data-id="${e.id||''}">
+function eventForm(e={}){TMP={};const att=e.att||[];sheet(e.id?'Editar evento':'Nuevo evento',`<form data-form="event" data-id="${e.id||''}">
+ <div id="pv">${e.cover?`<img class="prev" src="${e.cover}" alt="">`:''}</div><label class="btn ghost sm" style="cursor:pointer">📷 Foto de fondo<input type="file" accept="image/*" hidden data-pick="event"></label>
  <label>Nombre del evento<input name="title" required maxlength="80" placeholder="Campamento Pejis 2026" value="${esc(e.title)}"></label>
  <div class="row"><label>Desde<input type="date" name="start" required value="${esc(e.start||today())}"></label><label>Hasta<input type="date" name="end" value="${esc(e.end)}"></label></div>
  <label>Lugar<input name="place" maxlength="80" value="${esc(e.place)}"></label>
@@ -406,11 +447,30 @@ function noteForm(n={},author=''){const au=n.author||author||S.set.me||'';sheet(
 function placeForm(p={}){TMP={};sheet(p.id?'Editar lugar':'Nuevo lugar',`<form data-form="place" data-id="${p.id||''}">
  <div class="pp"><div id="pv">${p.photo?`<img src="${p.photo}" style="width:84px;height:84px;border-radius:14px;object-fit:cover" alt="">`:`<div style="width:84px;height:84px;border-radius:14px;background:var(--g4);display:flex;align-items:center;justify-content:center;color:var(--g2)">${ic('place')}</div>`}</div><label class="btn ghost sm" style="cursor:pointer">📷 Foto<input type="file" accept="image/*" hidden data-pick="place"></label></div>
  <label>Nombre del lugar<input name="name" required maxlength="80" placeholder="Plaza Principal, Santa Cruz" value="${esc(p.name)}"></label>
+ <label>Categoría<select name="cat">${CATS.map(c=>`<option value="${c[0]}" ${(p.cat||'otros')===c[0]?'selected':''}>${c[1]} ${c[2]}</option>`).join('')}</select></label>
  <label>Fecha en que fuimos<input type="date" name="date" value="${esc(p.date)}"></label>
  <label>Nota / recuerdo<textarea name="note" style="min-height:90px">${esc(p.note)}</textarea></label>
- <div class="row"><label>Latitud<input name="lat" inputmode="decimal" value="${esc(p.lat)}"></label><label>Longitud<input name="lng" inputmode="decimal" value="${esc(p.lng)}"></label></div>
- <button type="button" class="btn ghost sm" style="margin-top:8px" data-act="useGps">📍 Usar mi ubicación actual</button>
+ <button type="button" class="btn" style="margin-top:12px" data-act="buscarMapa">🗺️ Buscar en Google Maps</button>
+ <p class="note-t" style="margin:8px 0">En Maps: buscá el lugar → Compartir → Copiar enlace. Volvé aquí y tocá Pegar.</p>
+ <label>Enlace de Google Maps<input name="map" placeholder="Pegá aquí el enlace" value="${esc(p.map)}"></label>
+ <div class="row" style="margin-top:8px"><button type="button" class="btn ghost sm" data-act="pegarMapa">📋 Pegar</button><button type="button" class="btn ghost sm" data-act="useGps">📍 Estoy aquí</button></div>
+ <input type="hidden" name="lat" value="${esc(p.lat)}"><input type="hidden" name="lng" value="${esc(p.lng)}">
  <div class="row" style="margin-top:16px">${p.id?`<button type="button" class="btn red" data-act="delPlace" data-id="${p.id}">Eliminar</button>`:''}<button class="btn">Guardar</button></div></form>`)}
+
+/* ================= Google Maps ================= */
+function leerMapa(t){t=String(t||'').trim();const r={map:'',lat:'',lng:''};if(!t)return r;
+  const u=(t.match(/https?:\/\/\S+/)||[])[0];
+  if(u){try{const x=new URL(u),h=x.hostname;
+    if(h==='maps.app.goo.gl'||(h==='goo.gl'&&x.pathname.startsWith('/maps'))||/^maps\.google\.[a-z.]+$/.test(h)||(/^(www\.)?google\.[a-z.]+$/.test(h)&&x.pathname.startsWith('/maps'))){x.protocol='https:';r.map=x.href}}catch(_){}
+    if(!r.map)return null}
+  let d=t;try{d=decodeURIComponent(t)}catch(_){}
+  const N='(-?\\d{1,3}\\.\\d+)';
+  const c=d.match(new RegExp('!3d'+N+'!4d'+N))||d.match(new RegExp('[?&](?:q|query|ll)='+N+', *'+N))||d.match(new RegExp('@'+N+','+N))||d.match(new RegExp('^\\(?'+N+', *'+N+'\\)?$'));
+  if(c&&Math.abs(c[1])<=90&&Math.abs(c[2])<=180){r.lat=c[1];r.lng=c[2]}
+  return r.map||r.lat?r:null}
+function ponerMapa(t){const f=$('form[data-form=place]');if(!f)return;const r=leerMapa(t);f.map.value=t;
+  if(!r){toast('Eso no parece una ubicación de Google Maps',3500);return}
+  f.lat.value=r.lat;f.lng.value=r.lng;if(t)toast('Ubicación lista 📍 Tocá Guardar')}
 
 /* ================= Guardado de formularios ================= */
 const SUB={};
@@ -419,13 +479,14 @@ SUB.member=async f=>{const d=Object.fromEntries(new FormData(f)),id=f.dataset.id
   await dbPut('members',m);upsert(S.members,m);closeModal();render();toast('Peji guardado ✅')};
 SUB.event=async f=>{const fd_=new FormData(f),d=Object.fromEntries(fd_),id=f.dataset.id,old=byId(S.events,id)||{};
   let end=d.end;if(end&&end<d.start)end=d.start;
-  const e={...old,id:id||uid(),created:old.created||Date.now(),title:d.title.trim(),start:d.start,end,place:d.place.trim(),desc:d.desc.trim(),att:fd_.getAll('att'),nP:old.nP||0,nV:old.nV||0,cover:old.cover||''};
+  const e={...old,id:id||uid(),created:old.created||Date.now(),title:d.title.trim(),start:d.start,end,place:d.place.trim(),desc:d.desc.trim(),att:fd_.getAll('att'),nP:old.nP||0,nV:old.nV||0,cover:TMP.photo||old.cover||'',own:!!(TMP.photo||old.own)};
   await dbPut('events',e);upsert(S.events,e);closeModal();if(id)render();else go('event/'+e.id);toast('Evento guardado ✅')};
 SUB.note=async f=>{const d=Object.fromEntries(new FormData(f)),id=f.dataset.id,old=byId(S.notes,id)||{};
   const n={...old,id:id||uid(),title:d.title.trim(),author:d.author,color:d.color,date:d.date,body:d.body,upd:Date.now()};
   await dbPut('notes',n);upsert(S.notes,n);closeModal();render();toast('Nota guardada ✅')};
 SUB.place=async f=>{const d=Object.fromEntries(new FormData(f)),id=f.dataset.id,old=byId(S.places,id)||{};
-  const p={...old,id:id||uid(),name:d.name.trim(),date:d.date,note:d.note.trim(),lat:d.lat.trim(),lng:d.lng.trim(),photo:TMP.photo!==undefined?TMP.photo:(old.photo||'')};
+  const mp=leerMapa(d.map);if(!mp){toast('Revisá el enlace de Google Maps o borralo',3500);return}
+  const p={...old,id:id||uid(),name:d.name.trim(),date:d.date,note:d.note.trim(),lat:d.lat.trim(),lng:d.lng.trim(),map:mp.map,cat:d.cat,photo:TMP.photo!==undefined?TMP.photo:(old.photo||'')};
   await dbPut('places',p);upsert(S.places,p);closeModal();render();toast('Lugar guardado ✅')};
 SUB.question=async f=>{const d=Object.fromEntries(new FormData(f));const w=[d.w1,d.w2,d.w3].map(x=>x.trim()).filter(Boolean);
   if(!w.length){toast('Pon al menos una respuesta incorrecta');return}
@@ -434,7 +495,7 @@ SUB.question=async f=>{const d=Object.fromEntries(new FormData(f));const w=[d.w1
 /* ================= Multimedia de eventos ================= */
 async function refreshMeta(eid){const ms=await mediaOf(eid),e=byId(S.events,eid);if(!e)return;
   e.nP=ms.filter(m=>m.type==='photo').length;e.nV=ms.filter(m=>m.type==='video').length;
-  if(!e.nP)e.cover='';
+  if(!e.nP&&!e.own)e.cover='';
   await dbPut('events',e)}
 async function uploadMedia(files,type){const eid=parse().id,e=byId(S.events,eid);if(!e||!files.length)return;
   let n=0;
@@ -447,10 +508,11 @@ async function uploadMedia(files,type){const eid=parse().id,e=byId(S.events,eid)
   await refreshMeta(eid);await render();toast(`Listo ✅ ${files.length} ${type==='photo'?'foto(s)':'video(s)'} subido(s)`)}
 function lbShow(){const m=CUR.media[LB.i];if(!m)return closeLb();if(LB.url)URL.revokeObjectURL(LB.url);LB.url=m.remote?null:URL.createObjectURL(m.blob);const src=m.remote?m.url:LB.url;
   $('#lb').innerHTML=`<div class="bar"><button data-act="closeLb">${ic('close')}</button><span>${LB.i+1} / ${CUR.media.length}</span>${m.type==='photo'&&CUR.eid!==ALB?`<button data-act="setCover" title="Portada">⭐</button>`:''}<a href="${m.remote?m.orig:src}" download="${esc(m.name||('pejis-'+m.id))}">${ic('dl')}</a>${m.remote?'':`<button data-act="delMedia">${ic('trash')}</button>`}</div>
-  <div class="st">${m.type==='photo'?`<img src="${src}" alt="">`:`<video src="${src}" controls playsinline autoplay></video>`}${LB.i>0?'<button class="nv" style="left:8px" data-act="lbPrev">‹</button>':''}${LB.i<CUR.media.length-1?'<button class="nv" style="right:8px" data-act="lbNext">›</button>':''}</div>`;$('#lb').classList.add('on')}
+  <div class="st">${m.type==='photo'?`<img src="${src}" alt="">`:`<video src="${src}" controls playsinline autoplay></video>`}${LB.i>0?'<button class="nv" style="left:8px" data-act="lbPrev">‹</button>':''}${LB.i<CUR.media.length-1?'<button class="nv" style="right:8px" data-act="lbNext">›</button>':''}</div>`;$('#lb').classList.add('on');
+  const im=$('#lb .st img');if(im)im.onclick=()=>{const c=$('#lb .st'),z=c.classList.toggle('zoom');if(z){c.scrollLeft=(c.scrollWidth-c.clientWidth)/2;c.scrollTop=(c.scrollHeight-c.clientHeight)/2}}}
 let LB={i:0,url:null};
 function closeLb(){$('#lb').classList.remove('on');$('#lb').innerHTML='';if(LB.url)URL.revokeObjectURL(LB.url);LB.url=null}
-(()=>{let x=null;const l=$('#lb');l.addEventListener('touchstart',e=>{x=e.touches[0].clientX},{passive:true});l.addEventListener('touchend',e=>{if(x==null)return;const dx=e.changedTouches[0].clientX-x;x=null;if(Math.abs(dx)<60)return;if(dx<0&&LB.i<CUR.media.length-1){LB.i++;lbShow()}else if(dx>0&&LB.i>0){LB.i--;lbShow()}})})();
+(()=>{let x=null;const l=$('#lb');l.addEventListener('touchstart',e=>{x=e.touches[0].clientX},{passive:true});l.addEventListener('touchend',e=>{if(x==null)return;const dx=e.changedTouches[0].clientX-x;x=null;if($('#lb .zoom'))return;if(Math.abs(dx)<60)return;if(dx<0&&LB.i<CUR.media.length-1){LB.i++;lbShow()}else if(dx>0&&LB.i>0){LB.i--;lbShow()}})})();
 
 /* ================= Recuerdos (álbum de fotos y videos) ================= */
 /* Para compartir con todo el grupo, completar estos dos datos de Cloudinary */
@@ -566,15 +628,18 @@ const A={
  delMedia(){const m=CUR.media[LB.i];ask('¿Eliminar este archivo?',async()=>{await dbDel('media',m.id);await refreshMeta(CUR.eid);closeLb();render()})},
  newNote(d){noteForm({},d&&d.id)},editNote(d){noteForm(byId(S.notes,d.id))},
  delNote(d){ask('¿Eliminar esta nota?',async()=>{await dbDel('notes',d.id);S.notes=S.notes.filter(n=>n.id!==d.id);render()})},
- newPlace(){placeForm()},editPlace(d){placeForm(byId(S.places,d.id))},
+ newPlace(d){placeForm({cat:d&&d.cat})},editPlace(d){placeForm(byId(S.places,d.id))},
  delPlace(d){ask('¿Eliminar este lugar?',async()=>{await dbDel('places',d.id);S.places=S.places.filter(n=>n.id!==d.id);render()})},
  openPlace(d){const p=byId(S.places,d.id),has=p.lat&&p.lng&&!isNaN(+p.lat)&&!isNaN(+p.lng);
-   const link=has?`https://www.google.com/maps?q=${p.lat},${p.lng}`:`https://www.google.com/maps/search/${encodeURIComponent(p.name)}`;
+   const link=p.map?esc(p.map):has?`https://www.google.com/maps?q=${p.lat},${p.lng}`:`https://www.google.com/maps/search/${encodeURIComponent(p.name)}`;
    const bb=has?`${+p.lng-.004}%2C${+p.lat-.003}%2C${+p.lng+.004}%2C${+p.lat+.003}`:'';
    sheet(esc(p.name),`${p.photo?`<img src="${p.photo}" style="width:100%;border-radius:14px;max-height:240px;object-fit:cover" alt="">`:''}${p.date?`<div class="meta">${ic('cal')}${fd(p.date)}</div>`:''}${p.note?`<p style="white-space:pre-wrap;line-height:1.4">${esc(p.note)}</p>`:''}${has?`<iframe class="map" loading="lazy" src="https://www.openstreetmap.org/export/embed.html?bbox=${bb}&layer=mapnik&marker=${p.lat}%2C${p.lng}"></iframe>`:''}
    <a class="btn" style="text-decoration:none;margin-top:8px" target="_blank" rel="noopener" href="${link}">${ic('place')} Abrir en Google Maps</a><div style="height:10px"></div><button class="btn ghost" data-act="editPlace" data-id="${p.id}">${ic('edit')} Editar</button>`)},
+ buscarMapa(){const f=$('form[data-form=place]'),q=f.elements.namedItem('name').value.trim();
+   window.open('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q||'Santa Cruz de la Sierra'),'_blank','noopener')},
+ async pegarMapa(){try{const t=await navigator.clipboard.readText();if(!t)return toast('No hay nada copiado');ponerMapa(t.trim())}catch(_){toast('Mantené apretada la casilla y elegí Pegar',4000)}},
  useGps(){if(!navigator.geolocation)return toast('Este dispositivo no permite ubicación');toast('Buscando ubicación…',8000);
-   navigator.geolocation.getCurrentPosition(p=>{const f=$('form[data-form=place]');if(!f)return;f.lat.value=p.coords.latitude.toFixed(6);f.lng.value=p.coords.longitude.toFixed(6);toast('Ubicación añadida 📍')},()=>toast('No pude obtener la ubicación (revisa permisos)',3500),{enableHighAccuracy:true,timeout:10000})},
+   navigator.geolocation.getCurrentPosition(p=>{const f=$('form[data-form=place]');if(!f)return;f.lat.value=p.coords.latitude.toFixed(6);f.lng.value=p.coords.longitude.toFixed(6);f.map.value=`https://www.google.com/maps?q=${f.lat.value},${f.lng.value}`;toast('Ubicación añadida 📍')},()=>toast('No pude obtener la ubicación (revisa permisos)',3500),{enableHighAccuracy:true,timeout:10000})},
  ans(d){if(G.pick!=null)return;const q=G.qs[G.i];G.pick=+d.i;if(q.opts[G.pick]===q.a)G.s++;quizRender()},
  qnext(){G.i++;G.pick=null;quizRender()},
  quizAgain(){if(G.kind==='bible')quizStart('Trivia Bíblica',BIBLE.map(b=>({q:b[0],a:b[1],opts:shuffle(b.slice(1))})),'bible');else quizStart('Trivia Pejis',pejisQs(),'pejis')},
@@ -592,14 +657,15 @@ document.addEventListener('click',e=>{
   const t=e.target.closest('[data-act]');if(t){const f=A[t.dataset.act];f&&f(t.dataset,t,e)}});
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,h=SUB[f.dataset.form];h&&h(f)});
 document.addEventListener('change',async e=>{const t=e.target;
+  if(t.name==='map'){ponerMapa(t.value.trim());return}
   if(t.id==='fr'){const fs=[...t.files];t.value='';subirRecuerdos(fs)}
   else if(t.id==='fp'){const fs=[...t.files];t.value='';uploadMedia(fs,'photo')}
   else if(t.id==='fv'){const fs=[...t.files];t.value='';uploadMedia(fs,'video')}
   else if(t.id==='importFile'){const f=t.files[0];t.value='';f&&importData(f)}
   else if(t.id==='meSel'){await setKV('me',t.value);toast('Guardado ✅')}
-  else if(t.dataset&&t.dataset.pick){const f=t.files[0];if(!f)return;try{const b=await imgBlob(f,t.dataset.pick==='member'?320:640,.8),u=await b2d(b);TMP.photo=u;
-    $('#pv').innerHTML=t.dataset.pick==='member'?av({photo:u,badge:''},84):`<img src="${u}" style="width:84px;height:84px;border-radius:14px;object-fit:cover" alt="">`}catch(_){toast('No pude leer esa imagen')}}});
-window.addEventListener('hashchange',render);
+  else if(t.dataset&&t.dataset.pick){const f=t.files[0];if(!f)return;try{const k=t.dataset.pick,b=await imgBlob(f,k==='member'?320:k==='event'?1000:640,.8),u=await b2d(b);TMP.photo=u;
+    $('#pv').innerHTML=k==='event'?`<img class="prev" src="${u}" alt="">`:k==='member'?av({photo:u,badge:''},84):`<img src="${u}" style="width:84px;height:84px;border-radius:14px;object-fit:cover" alt="">`}catch(_){toast('No pude leer esa imagen')}}});
+window.addEventListener('hashchange',()=>{closeLb();render()});
 
 /* ================= Inicio ================= */
 (async()=>{
@@ -794,19 +860,31 @@ document.addEventListener('change',async e=>{const t=e.target;if(t.id!=='cfr')re
   if(parse().v==='carpeta')await render();
   toast(mal.length?`Subidos ${ok}. Fallaron ${mal.length}: ${mal[0]}`:`Listo ✅ ${ok} subido(s)`,mal.length?6000:2500)});
 
+let ALBUM=[],POS=0;
 R.foto=vista('Recuerdo',async id=>{const m=await uno('media',id);if(!m)return{title:'Recuerdo',body:empty('🤷','Ya no existe.')};
-  return{title:'Recuerdo',body:`<div class="pad">${m.type==='video'?`<video class="grande" src="${esc(seguro(m.url))}" poster="${esc(seguro(m.thumb))}" controls playsinline></video>`:`<img class="grande" src="${esc(seguro(m.url))}" alt="">`}
-  <div class="card post" style="margin-top:12px">${firma(m)}${quienes(m)}<div class="acc">${meGusta('media',m)}<a href="${esc(seguro(m.orig))}">${ic('dl')} Descargar</a>${btnBorrar('media',m)}</div></div>${await comentarios('media_'+id)}</div>`}});
+  ALBUM=nuevos(await leer('media','folder','==',m.folder));POS=Math.max(0,ALBUM.findIndex(x=>x.id===id));
+  const com=await comentarios('media_'+id);
+  return{title:'Recuerdo',body:`<div class="pad"><div class="visor" id="visor">${m.type==='video'?`<video src="${esc(seguro(m.url))}" poster="${esc(seguro(m.thumb))}" controls playsinline></video><button class="full" data-act="cGrande">⛶ Agrandar</button>`:`<img src="${esc(seguro(m.url))}" data-act="cGrande" alt="">`}
+  ${POS>0?'<button class="fl" style="left:8px" data-act="cPaso" data-d="-1">‹</button>':''}${POS<ALBUM.length-1?'<button class="fl" style="right:8px" data-act="cPaso" data-d="1">›</button>':''}<span class="n">${POS+1} / ${ALBUM.length}</span></div>
+  <div class="card post" style="margin-top:12px">${firma(m)}${quienes(m)}<div class="acc">${meGusta('media',m)}<a href="${esc(seguro(m.orig))}">${ic('dl')} Descargar</a>${btnBorrar('media',m)}</div></div>${com}</div>`,
+  after:()=>{const v=$('#visor');let x=null;v.addEventListener('touchstart',e=>{x=e.touches.length===1?e.touches[0].clientX:null},{passive:true});
+    v.addEventListener('touchend',e=>{if(x==null)return;const dx=e.changedTouches[0].clientX-x;x=null;if(Math.abs(dx)>60)A.cPaso({d:dx<0?1:-1})},{passive:true})}}});
+A.cPaso=d=>{const m=ALBUM[POS+ +d.d];if(m)location.replace('#/foto/'+encodeURIComponent(m.id))};
+A.cGrande=()=>{CUR={eid:ALB,media:ALBUM.map(m=>({remote:true,id:m.id,type:m.type,url:seguro(m.url),orig:seguro(m.orig),name:'pejis-'+m.id}))};LB.i=POS;lbShow()};
 
 /* ---------- Peticiones de oración ---------- */
 R.oracion=vista('Peticiones de oración',async()=>{const l=nuevos(await leer('prayers'));
   return{title:'Oración',right:`<button data-act="cPeticion">${ic('add')}</button>`,body:`<div class="pad"><button class="btn" data-act="cPeticion" style="margin-bottom:14px">🙏 Nueva petición</button>
-  ${l.length?l.map(p=>`<div class="card post">${p.answered?'<div style="font-weight:700;color:var(--g2)">✅ Respondida, ¡gloria a Dios!</div>':''}<p>${esc(p.text)}</p><div class="quien">Pide <b>${esc(nom(p.by))}</b> · ${cuando(p.t)}</div>${(p.likes||[]).length?`<div class="quien">🙏 Orando: ${p.likes.map(u=>esc(nom(u))).join(', ')}</div>`:''}
+  ${l.length?l.map(p=>`<div class="card post">${portada(p)}${p.answered?'<div style="font-weight:700;color:var(--g2)">✅ Respondida, ¡gloria a Dios!</div>':''}<p>${esc(p.text)}</p><div class="quien">Pide <b>${esc(nom(p.by))}</b> · ${cuando(p.t)}</div>${(p.likes||[]).length?`<div class="quien">🙏 Orando: ${p.likes.map(u=>esc(nom(u))).join(', ')}</div>`:''}
    <div class="acc">${meGusta('prayers',p,'Estoy orando')}<button data-go="peticion/${esc(p.id)}">💬 Comentar</button>${p.by===U.user&&!p.answered?`<button data-act="cRespondida" data-id="${esc(p.id)}">✅ Respondida</button>`:''}${btnBorrar('prayers',p)}</div></div>`).join(''):empty('🙏','No hay peticiones todavía.')}</div>`}});
 R.peticion=vista('Petición',async id=>{const p=await uno('prayers',id);if(!p)return{title:'Petición',body:empty('🤷','Ya no existe.')};
-  return{title:'Petición de oración',body:`<div class="pad"><div class="card post"><p>${esc(p.text)}</p><div class="quien">Pide <b>${esc(nom(p.by))}</b></div></div>${await comentarios('prayers_'+id)}</div>`}});
-A.cPeticion=()=>{if(!activo())return go('oracion');formu('Petición de oración','cPeticion','<label>¿Por qué oramos?<textarea name="text" required maxlength="1000" style="min-height:130px"></textarea></label>','Compartir con el grupo')};
-SUB.cPeticion=f=>unaVez('pet',async()=>{await nuevo('prayers',{text:new FormData(f).get('text').trim(),answered:false,likes:[]});closeModal();render();toast('Compartida 🙏')});
+  return{title:'Petición de oración',body:`<div class="pad"><div class="card post">${portada(p)}<p>${esc(p.text)}</p><div class="quien">Pide <b>${esc(nom(p.by))}</b></div></div>${await comentarios('prayers_'+id)}</div>`}});
+A.cPeticion=()=>{if(!activo())return go('oracion');formu('Petición de oración','cPeticion','<label>¿Por qué oramos?<textarea name="text" required maxlength="1000" style="min-height:130px"></textarea></label><div id="pvo"></div><label class="btn ghost sm" style="cursor:pointer">📷 Foto (opcional)<input type="file" name="foto" accept="image/*" hidden></label>','Compartir con el grupo')};
+document.addEventListener('change',e=>{const t=e.target;if(t.name!=='foto'||!t.files[0])return;$('#pvo').innerHTML=`<img class="prev" src="${URL.createObjectURL(t.files[0])}" alt="">`});
+const portada=p=>`<div class="prev" style="position:relative;overflow:hidden;margin:0 0 8px;${fondo(p.id)}">${seguro(p.photo)?`<img src="${esc(seguro(p.photo))}" style="width:100%;height:100%;object-fit:cover" alt="">`:'<div style="font-size:50px;text-align:center;line-height:130px">🙏</div>'}</div>`;
+SUB.cPeticion=f=>unaVez('pet',async()=>{const d=new FormData(f),file=d.get('foto'),o={text:d.get('text').trim(),answered:false,likes:[]};
+  if(file&&file.size){toast('Subiendo la foto…',60000);const chica=await imgBlob(file,1200,.82);o.photo=(await subirArchivo(new File([chica],'oracion.jpg',{type:'image/jpeg'}),'photo')).url}
+  await nuevo('prayers',o);closeModal();render();toast('Compartida 🙏')});
 A.cRespondida=d=>intentar(async()=>{await F.updateDoc(ref('prayers',d.id),{answered:true});render()});
 
 /* ---------- Bloc de notas ---------- */
@@ -843,14 +921,47 @@ A.cReset=d=>intentar(async()=>{if(d.s)await F.updateDoc(ref('resets',d.id),{stat
 
 /* ---------- Inicio, perfil y miembros ---------- */
 const antes={home:R.home,perfil:R.perfil,members:R.members};
+const poster=(k,img,em,t,sub,attr)=>`<button class="poster" style="${fondo(k)}" ${attr}>${img?`<img src="${esc(img)}" alt="" loading="lazy">`:`<span class="em">${em}</span>`}<span class="in"><b>${esc(t)}</b><small>${esc(sub||'')}</small></span></button>`;
+const local=f=>/^data:image\//.test(f||'')?f:'';
+function filas(){const cont=$('#filas');if(!cont)return;
+  const sec=(k,t,ver,cards)=>`<div class="sec"><h3>${t}</h3><a data-go="${ver}">Ver todos ›</a></div><div class="fila" id="f-${k}">${cards}</div>`;
+  const evs=S.events.slice().sort((a,b)=>(b.start||'').localeCompare(a.start||'')||b.created-a.created).slice(0,8);
+  const lugs=S.places.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,8);
+  const espera=k=>activo()?poster(k,'','⏳','Cargando…','','data-act="nada"'):poster(k,'','👋','Entrá para ver lo del grupo','','data-go="perfil"');
+  cont.innerHTML=
+    sec('ev','📅 Eventos','events',evs.map(e=>poster(e.id,local(e.cover),'🙌',e.title,fr(e.start,e.end)+(e.place?' · '+e.place:''),`data-go="event/${esc(e.id)}"`)).join('')||poster('ev','','📅','Creá el primer evento','','data-act="newEvent"'))+
+    sec('re','📸 Recuerdos','recuerdos',espera('re'))+
+    sec('or','🙏 Peticiones de oración','oracion',espera('or'))+
+    sec('lu','📍 Lugares','places',lugs.map(p=>poster(p.id,local(p.photo),'📍',p.name,p.date?fd(p.date):'',`data-act="openPlace" data-id="${esc(p.id)}"`)).join('')||poster('lu','','📍','Guardá el primer lugar','','data-act="newPlace"'))+
+    sec('no','📒 Notas del grupo','notes',espera('no'))+
+    sec('mi','👥 Miembros','members',espera('mi'))+
+    sec('ju','🎮 Juegos','games',[['bible','📖','Trivia Bíblica'],['pejis','❓','Trivia Pejis'],['memory','🃏','Memory Pejis']].map(g=>poster(g[0],'',g[1],g[2],'Jugar ▶',`data-go="game/${g[0]}"`)).join(''));
+  if(activo())filasNube(cont)}
+async function filasNube(cont){
+  const poner=async(k,fn)=>{let h;try{h=await fn()}catch(e){console.error(e);h=poster(k,'','📡','No pude cargar','Revisá tu internet','data-act="nada"')}
+    const el=cont.isConnected&&cont.querySelector('#f-'+k);if(el)el.innerHTML=h};
+  poner('re',async()=>{const[fs,ms]=await Promise.all([leer('folders'),F.getDocs(F.query(col('media'),F.orderBy('t','desc'),F.limit(60))).then(q=>q.docs.map(d=>({...d.data(),id:d.id})))]);
+    return nuevos(fs).slice(0,8).map(f=>{const m=ms.find(x=>x.folder===f.id);return poster(f.id,m?seguro(m.type==='video'?m.thumb:m.url):'','📁',f.title,fd(f.date)+(f.place?' · '+f.place:''),`data-go="carpeta/${esc(f.id)}"`)}).join('')||poster('re','','📸','Creá la primera carpeta','','data-go="recuerdos"')});
+  poner('or',async()=>nuevos(await leer('prayers')).slice(0,8).map(p=>poster(p.id,seguro(p.photo),'🙏',p.text,(p.answered?'✅ Respondida · ':'')+'Pide '+nom(p.by),`data-go="peticion/${esc(p.id)}"`)).join('')||poster('or','','🙏','Compartí una petición','','data-act="cPeticion"'));
+  poner('no',async()=>nuevos(await leer('notes','shared','==',true)).slice(0,8).map(n=>poster(n.id,'','📒',n.title,nom(n.by)+' · '+cuando(n.t),`data-go="nota/${esc(n.id)}"`)).join('')||poster('no','','📒','Escribí la primera nota','','data-act="newNote"'));
+  poner('mi',async()=>nuevos((await traerNombres()).filter(m=>m.status==='ok')).slice(0,8).map(m=>poster(m.id,fotoOk(PERFIL[m.id]&&PERFIL[m.id].photo),'😎',nom(m.id),(PERFIL[m.id]&&PERFIL[m.id].about)||'',`data-go="pejis/${esc(m.id)}"`)).join('')||poster('mi','','👥','Todavía no hay miembros','','data-go="members"'))}
+/* avanzan solas cada 5 segundos si nadie las toca */
+const reloj=new WeakMap();
+['touchstart','touchmove','touchend','wheel','pointerdown'].forEach(n=>document.addEventListener(n,e=>{const f=e.target.closest&&e.target.closest('.fila');if(f)reloj.set(f,Date.now())},{passive:true}));
+setInterval(()=>{if(document.hidden||$('#modal.on')||$('#drawer.on')||$('#lb.on'))return;
+  document.querySelectorAll('.fila').forEach(f=>{if(!reloj.has(f)){reloj.set(f,Date.now());return}
+    if(Date.now()-reloj.get(f)<5000||f.children.length<2)return;reloj.set(f,Date.now());
+    const x=f.scrollLeft,fin=x>=f.scrollWidth-f.clientWidth-4,sig=[...f.children].find(c=>c.offsetLeft-14>x+8);
+    f.scrollTo({left:fin||!sig?0:sig.offsetLeft-14,behavior:'smooth'})})},500);
+A.nada=()=>{};
 R.home=async()=>{const o=await antes.home();let av_='';
   if(listo&&!fallo){
     if(PIDE&&PIDE.status==='ok')av_=tarjetaCuenta();
     else if(!U)av_=`<button class="aviso" data-go="perfil">👋 Entrá o creá tu usuario para ver y compartir con el grupo.</button>`;
     else if(U.status==='pend')av_=`<div class="aviso">⏳ Esperando que Mauricio te acepte.</div>`;
     if(soyAdmin()&&PENDIENTES)av_+=`<button class="aviso" data-go="admin">🔔 Tenés ${PENDIENTES} solicitud(es) por revisar.</button>`}
-  o.body=o.body.replace('<div class="pad">','<div class="pad">'+av_).replace('<div class="grid6">','<button class="btn" data-go="oracion" style="margin-top:12px">🙏 Peticiones de oración</button><div class="grid6">');
-  return o};
+  o.body=o.body.replace('<div class="pad">','<div class="pad">'+av_);
+  o.after=filas;return o};
 function miCuenta(){return `<div class="card post"><div class="quien">usuario: <b>${esc(U.user)}</b>${soyAdmin()?' · 👑 Administrador':''}</div><div class="acc">${soyAdmin()?`<button class="si" data-go="admin">Solicitudes${PENDIENTES?' ('+PENDIENTES+')':''}</button>`:'<button data-act="cOlvide">🔑 Pedir cambio de contraseña</button>'}<button data-act="cSalir">Salir</button></div></div>`}
 function ficha(u){const p=PERFIL[u]||{};const cumple=p.bday?`${+p.bday.split('-')[2]} de ${MESL[+p.bday.split('-')[1]-1]}`:'';
   return `<div class="card post" style="text-align:center"><div style="display:flex;justify-content:center;margin:10px 0">${cara(u,120)}</div><h3>${esc(nom(u))}</h3>
