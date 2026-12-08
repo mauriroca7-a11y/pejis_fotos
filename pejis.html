@@ -604,6 +604,258 @@ window.addEventListener('hashchange',render);
   setTimeout(()=>{$('#splash').classList.add('off');setTimeout(()=>$('#splash').remove(),600)},Math.max(0,1600-(Date.now()-t0)));
 })();
 </script>
+<script type="module">
+/* ================= PEJIS compartido (Firebase) ================= */
+const CFG={apiKey:"AIzaSyCUPNPtpdVeuFoRw7r_Vltv4DphfALauDM",authDomain:"pejis-80f59.firebaseapp.com",projectId:"pejis-80f59",storageBucket:"pejis-80f59.firebasestorage.app",messagingSenderId:"859574663177",appId:"1:859574663177:web:dad237bcbae7fb4205e0d8"};
+const ADMIN='mauricio',SDK='https://www.gstatic.com/firebasejs/10.12.5/';
+let F,auth,fdb,listo=false,fallo=false,quitar=[];
+let U=null;      /* {user,name,status} de la cuenta abierta */
+let PIDE=null;   /* pedido de cambio de contraseña de este celular */
+let NOMBRES={},PENDIENTES=0;
+P.heart='M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54z';
+
+const css=document.createElement('style');css.textContent=`
+.aviso{display:block;width:100%;text-align:left;background:#fff7d6;border:2px solid #e8c55a;border-radius:16px;padding:12px 14px;margin-bottom:12px;font-weight:600;font-size:14.5px;line-height:1.35}
+.post{padding:14px;margin-bottom:12px}.post h3{margin:0 0 2px}.post p{white-space:pre-wrap;line-height:1.4;margin:8px 0;overflow-wrap:anywhere}
+.quien{font-size:12.5px;color:var(--mu)}.quien b{color:var(--g2)}
+.acc{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.acc button,.acc a{display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:20px;background:var(--g4);color:var(--g1);font-weight:700;font-size:13.5px;text-decoration:none}
+.acc svg{width:17px;height:17px}.acc .si{background:var(--g2);color:#fff}.acc .no{background:#fde0de;color:#b03a2e}
+.grande{width:100%;max-height:60vh;object-fit:contain;background:#000;border-radius:14px;display:block}
+.com{padding:9px 0;border-top:1px solid #edf3ed;font-size:14.5px;overflow-wrap:anywhere}.com button{float:right;color:#b03a2e;font-size:12.5px}
+.fin{display:flex;gap:8px;margin-top:8px}.fin input{flex:1;min-width:0;padding:11px 14px;border-radius:24px;border:1.5px solid #cfe2cf;background:#fff}.fin button{background:var(--g2);color:#fff;border-radius:24px;padding:0 16px;font-weight:700}
+.carp{display:block;width:100%;text-align:left;margin-bottom:12px}.carp img{width:100%;height:150px;object-fit:cover;display:block}.carp div{padding:12px 14px}.carp b{display:block;font-size:17px}`;
+document.head.appendChild(css);
+
+const E=u=>u+'@pejis.app';
+const correo=(user,ver)=>E(user+'.'+ver);
+const soyAdmin=()=>!!(U&&U.user===ADMIN&&U.status==='ok');
+const activo=()=>!!(U&&U.status==='ok');
+const nom=u=>NOMBRES[u]||u;
+const seguro=u=>String(u||'').startsWith('https://res.cloudinary.com/')?u:'';
+const cuando=t=>{const d=new Date(t||Date.now());return `${d.getDate()} ${MES[d.getMonth()]}. ${d.getFullYear()}`};
+const firma=x=>`<div class="quien">Subido por <b>${esc(nom(x.by))}</b> · ${cuando(x.t)}</div>`;
+const ref=(c,id)=>F.doc(fdb,c,id);
+const col=c=>F.collection(fdb,c);
+async function leer(c,...w){const q=w.length?F.query(col(c),F.where(...w)):col(c);return (await F.getDocs(q)).docs.map(d=>({...d.data(),id:d.id}))}
+async function uno(c,id){const d=await F.getDoc(ref(c,id));return d.exists()?{...d.data(),id:d.id}:null}
+const nuevo=(c,o)=>F.addDoc(col(c),{...o,by:U.user,t:Date.now()});
+const nuevos=a=>a.sort((x,y)=>(y.t||0)-(x.t||0));
+
+function motivo(e){const c=e&&e.code||'';
+  if(/invalid-credential|wrong-password|user-not-found/.test(c))return 'Usuario o contraseña incorrectos';
+  if(/email-already-in-use/.test(c))return 'Ese usuario ya existe';
+  if(/weak-password/.test(c))return 'La contraseña necesita 6 caracteres o más';
+  if(/network|unavailable/.test(c))return 'Revisá tu internet';
+  if(/permission-denied/.test(c))return 'Sin permiso (falta poner las reglas en Firebase o que te acepten)';
+  if(/too-many/.test(c))return 'Demasiados intentos. Esperá un momento';
+  return e&&e.message||'Algo salió mal'}
+const intentar=async fn=>{try{await fn()}catch(e){console.error(e);toast(motivo(e),5000)}};
+const ocupado=new Set();
+const unaVez=async(k,fn)=>{if(ocupado.has(k))return;ocupado.add(k);try{await intentar(fn)}finally{ocupado.delete(k)}};
+
+/* ---------- Sesión ---------- */
+const usuarioDe=a=>a&&a.email?a.email.split('@')[0].split('.')[0]:null;
+let cambiando=false;
+function seguir(a){quitar.forEach(f=>f());quitar=[];U=null;PIDE=null;PENDIENTES=0;
+  if(!a)return;
+  const user=usuarioDe(a);
+  quitar.push(F.onSnapshot(ref('resets',a.uid),d=>{const antes=PIDE&&PIDE.status;PIDE=d.exists()?d.data():null;
+    if(PIDE&&PIDE.status==='ok'&&antes!=='ok')toast('🔑 Ya podés poner tu nueva contraseña',5000);refrescar()},e=>console.error(e)));
+  if(!user)return;
+  quitar.push(F.onSnapshot(ref('members',user),async d=>{
+    if(cambiando)return;
+    if(!d.exists()||d.data().uid!==a.uid){U={user,name:user,status:'viejo'};refrescar();return}
+    const antes=U&&U.status;U={user,name:d.data().name,status:d.data().status};NOMBRES[user]=U.name;
+    if(antes==='pend'&&U.status==='ok')toast('✅ Ya te aceptaron en PEJIS',5000);
+    if(activo()){try{(await leer('members')).forEach(m=>NOMBRES[m.id]=m.name)}catch(e){console.error(e)}}
+    if(soyAdmin()&&!quitar.admin){quitar.admin=1;let a1=0,a2=0;const sum=()=>{PENDIENTES=a1+a2;refrescar()};
+      quitar.push(F.onSnapshot(F.query(col('members'),F.where('status','==','pend')),s=>{a1=s.size;sum()}));
+      quitar.push(F.onSnapshot(F.query(col('resets'),F.where('status','==','pend')),s=>{a2=s.size;sum()}))}
+    refrescar()},e=>console.error(e)));
+}
+function refrescar(){const v=parse().v;
+  if($('#modal').classList.contains('on'))return;
+  const c=$('#cin');if(c&&c.value)return;
+  render()}
+
+function tarjetaCuenta(){
+  if(fallo)return `<div class="aviso">📡 No pude conectar con el grupo. Revisá tu internet y volvé a abrir la app.</div>`;
+  if(!listo)return `<div class="card">${empty('⏳','Conectando…')}</div>`;
+  if(PIDE&&PIDE.status==='ok')return `<button class="aviso" data-act="cNueva">🔑 ${esc(ADMIN[0].toUpperCase()+ADMIN.slice(1))} aceptó tu pedido. Tocá aquí para poner tu nueva contraseña.</button>`;
+  const espera=PIDE?`<div class="aviso">⏳ Pediste cambiar la contraseña de <b>${esc(PIDE.user)}</b>. Tu código es <b>${esc(PIDE.code)}</b>: decíselo a Mauricio.</div>`:'';
+  if(U&&U.status==='ok')return espera;
+  if(U&&U.status==='pend')return `<div class="card" style="padding:18px;text-align:center"><div style="font-size:44px">⏳</div><h3 style="margin:6px 0">Esperando que te acepten</h3><p style="color:var(--mu)">Hola ${esc(U.name)}, Mauricio tiene que aceptarte.</p><button class="btn ghost" data-act="cSalir">Salir</button></div>`;
+  if(U)return `<div class="card" style="padding:18px;text-align:center"><div style="font-size:44px">🚫</div><p>Esta cuenta ya no tiene acceso.</p><button class="btn ghost" data-act="cSalir">Salir</button></div>`;
+  return `${espera}<div class="card" style="padding:18px;text-align:center"><div style="font-size:44px">👋</div><h3 style="margin:6px 0">Entrá para ver lo del grupo</h3><p style="color:var(--mu);margin:0 0 12px">Creá tu usuario una sola vez; queda guardado en tu celular.</p>
+   <button class="btn" data-act="cEntrar">Entrar</button><div style="height:10px"></div><button class="btn ghost" data-act="cCrear">Crear mi usuario</button><p><a class="lnk" data-act="cOlvide">Pedir cambio de contraseña</a></p></div>`}
+const puerta=title=>({title,body:`<div class="pad">${tarjetaCuenta()}</div>`});
+/* vista que solo ven los aceptados */
+const vista=(title,fn)=>async id=>{if(!activo())return puerta(title);
+  try{return await fn(id)}catch(e){console.error(e);return{title,body:`<div class="pad">${empty('⚠️',esc(motivo(e)))}</div>`}}};
+
+const campoUser=`<label>Usuario<input name="user" required minlength="3" maxlength="20" autocapitalize="none" autocomplete="username" placeholder="sin espacios, ej. mauricio"></label>`;
+const campoPass=(n,t)=>`<label>${t}<input name="${n}" type="password" required minlength="6"></label>`;
+const limpiar=u=>{u=u.trim().toLowerCase();if(!/^[a-z0-9_]{3,20}$/.test(u))throw new Error('El usuario va sin espacios, tildes ni ñ (3 a 20 letras o números)');return u};
+const formu=(t,form,body,btn,extra='')=>sheet(t,`<form data-form="${form}" ${extra}>${body}<div style="margin-top:16px"><button class="btn">${btn}</button></div></form>`);
+
+A.cEntrar=()=>formu('Entrar','cLogin',campoUser+campoPass('pass','Contraseña'),'Entrar');
+A.cCrear=()=>formu('Crear mi usuario','cAlta',`<label>Tu nombre<input name="name" required maxlength="40"></label>`+campoUser+campoPass('pass','Contraseña (6 o más)'),'Crear');
+A.cOlvide=()=>formu('Pedir cambio de contraseña','cPedir',activo()?'<p>Mauricio recibirá tu pedido. Cuando lo acepte, podrás poner la nueva.</p>':campoUser+'<p class="note-t">Esperá la respuesta en este mismo celular.</p>','Enviar pedido');
+A.cNueva=()=>formu('Nueva contraseña','cClave',campoPass('pass','Contraseña nueva (6 o más)'),'Guardar');
+A.cSalir=()=>ask('¿Salir de tu cuenta en este celular?',()=>intentar(async()=>{await F.signOut(auth);render()}),'Salir');
+
+SUB.cLogin=f=>unaVez('login',async()=>{const d=Object.fromEntries(new FormData(f)),user=limpiar(d.user);
+  const l=await uno('logins',user);if(!l)throw new Error('Ese usuario no existe');
+  await F.signInWithEmailAndPassword(auth,correo(user,l.ver),d.pass);closeModal();render();toast('¡Bienvenido! ✅')});
+SUB.cAlta=f=>unaVez('alta',async()=>{const d=Object.fromEntries(new FormData(f)),user=limpiar(d.user),name=d.name.trim();
+  if(await uno('logins',user))throw new Error('Ese usuario ya existe');
+  cambiando=true;
+  try{let c;
+    try{c=await F.createUserWithEmailAndPassword(auth,correo(user,1),d.pass)}
+    catch(e){if(e.code!=='auth/email-already-in-use')throw e;c=await F.signInWithEmailAndPassword(auth,correo(user,1),d.pass)}
+    const b=F.writeBatch(fdb);b.set(ref('logins',user),{ver:1});
+    b.set(ref('members',user),{uid:c.user.uid,name,status:user===ADMIN?'ok':'pend',t:Date.now()});await b.commit();
+  }finally{cambiando=false}
+  closeModal();seguir(auth.currentUser);render();toast(user===ADMIN?'Cuenta de administrador creada ✅':'Listo. Falta que te acepten ⏳',4000)});
+SUB.cPedir=f=>unaVez('pedir',async()=>{const d=Object.fromEntries(new FormData(f)),user=activo()?U.user:limpiar(d.user);
+  if(user===ADMIN)throw new Error('La del administrador no se cambia desde aquí');
+  if(!await uno('logins',user))throw new Error('Ese usuario no existe');
+  if(!activo()){if(auth.currentUser&&!auth.currentUser.isAnonymous)await F.signOut(auth);if(!auth.currentUser)await F.signInAnonymously(auth)}
+  const code=String(Math.floor(1000+Math.random()*9000));
+  await F.setDoc(ref('resets',auth.currentUser.uid),{user,code,status:'pend',t:Date.now()});
+  closeModal();render();sheet('Pedido enviado',`<p>Tu código es <b style="font-size:24px">${code}</b></p><p>Decíselo a Mauricio para que sepa que sos vos. Cuando acepte, abrí la app en este celular.</p>`)});
+SUB.cClave=f=>unaVez('clave',async()=>{const pass=new FormData(f).get('pass'),a=auth.currentUser,user=PIDE.user;
+  cambiando=true;
+  try{
+    if(a.email&&usuarioDe(a)===user&&activo()){   /* ya estaba dentro */
+      try{await F.updatePassword(a,pass)}catch(e){if(e.code==='auth/requires-recent-login')throw new Error('Salí, volvé a entrar y repetí este paso');throw e}
+      await F.deleteDoc(ref('resets',a.uid));
+    }else{                                         /* la había olvidado */
+      const l=await uno('logins',user),ver=l.ver+1;
+      if(a.isAnonymous)await F.linkWithCredential(a,F.EmailAuthProvider.credential(correo(user,ver),pass));
+      else await F.updatePassword(a,pass);
+      await a.getIdToken(true);
+      const b=F.writeBatch(fdb);b.update(ref('logins',user),{ver});b.update(ref('members',user),{uid:a.uid});b.delete(ref('resets',a.uid));await b.commit();
+    }
+  }finally{cambiando=false}
+  closeModal();seguir(auth.currentUser);render();toast('Contraseña nueva guardada ✅',4000)});
+
+/* ---------- Me gusta y comentarios ---------- */
+const meGusta=(c,x,txt)=>{const l=x.likes||[],yo=l.includes(U.user);return `<button class="${yo?'si':''}" data-act="cLike" data-c="${c}" data-id="${esc(x.id)}" data-yo="${yo?1:0}">${ic('heart')} ${txt||'Me gusta'}${l.length?' · '+l.length:''}</button>`};
+const quienes=x=>(x.likes||[]).length?`<div class="quien">❤️ ${(x.likes).map(u=>esc(nom(u))).join(', ')}</div>`:'';
+A.cLike=d=>unaVez('like'+d.id,async()=>{await F.updateDoc(ref(d.c,d.id),{likes:d.yo==='1'?F.arrayRemove(U.user):F.arrayUnion(U.user)});const y=$('#view').scrollTop;await render();$('#view').scrollTop=y});
+const btnBorrar=(c,x)=>x.by===U.user||soyAdmin()?`<button class="no" data-act="cBorrar" data-c="${c}" data-id="${esc(x.id)}">${ic('trash')}</button>`:'';
+A.cBorrar=d=>ask('¿Borrar esto para todo el grupo?',()=>intentar(async()=>{await F.deleteDoc(ref(d.c,d.id));toast('Borrado');if(d.c==='media'||d.c==='folders')history.back();else render()}));
+async function comentarios(key){const l=(await leer('comments','on','==',key)).sort((a,b)=>a.t-b.t);
+  return `<div class="card post"><b>💬 Comentarios${l.length?' ('+l.length+')':''}</b>${l.map(c=>`<div class="com">${c.by===U.user||soyAdmin()?`<button data-act="cBorrar" data-c="comments" data-id="${esc(c.id)}">borrar</button>`:''}<b>${esc(nom(c.by))}:</b> ${esc(c.text)}</div>`).join('')}
+  <form class="fin" data-form="cCom" data-on="${esc(key)}"><input id="cin" name="text" required maxlength="500" placeholder="Escribí un comentario…" autocomplete="off"><button>Enviar</button></form></div>`}
+SUB.cCom=f=>unaVez('com',async()=>{const text=new FormData(f).get('text').trim();if(!text)return;await nuevo('comments',{on:f.dataset.on,text});f.reset();const y=$('#view').scrollTop;await render();$('#view').scrollTop=y});
+
+/* ---------- Recuerdos: carpetas ---------- */
+R.recuerdos=vista('Recuerdos',async()=>{const[fs,ms]=await Promise.all([leer('folders'),leer('media')]);
+  fs.sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.t-a.t);
+  return{title:'Recuerdos',right:`<button data-act="cCarpeta">${ic('add')}</button>`,body:`<div class="pad"><button class="btn" data-act="cCarpeta" style="margin-bottom:14px">${ic('add')} Nueva carpeta</button>
+  ${fs.length?fs.map(f=>{const m=nuevos(ms.filter(x=>x.folder===f.id));return `<button class="card carp" data-go="carpeta/${esc(f.id)}">${m[0]?`<img src="${esc(seguro(m[0].thumb))}" alt="">`:''}<div><b>📁 ${esc(f.title)}</b><span class="quien">${fd(f.date)}${f.place?' · 📍 '+esc(f.place):''} · ${m.length} archivo(s)<br>Creada por <b>${esc(nom(f.by))}</b></span></div></button>`}).join(''):empty('📁','Todavía no hay carpetas.<br>¡Creá la primera!')}</div>`}});
+A.cCarpeta=()=>{if(!activo())return go('recuerdos');formu('Nueva carpeta','cCarpeta',`<label>Título<input name="title" required maxlength="80"></label><label>Lugar del recuerdo<input name="place" maxlength="80"></label><label>Fecha<input type="date" name="date" required value="${today()}"></label>`,'Crear carpeta')};
+SUB.cCarpeta=f=>unaVez('carp',async()=>{const d=Object.fromEntries(new FormData(f));const r=await nuevo('folders',{title:d.title.trim(),place:d.place.trim(),date:d.date,likes:[]});closeModal();go('carpeta/'+r.id)});
+A.goMemories=()=>{closeModal();go('recuerdos')};
+
+R.carpeta=vista('Carpeta',async id=>{const f=await uno('folders',id);if(!f)return{title:'Carpeta',body:empty('🤷','Esa carpeta ya no existe.')};
+  const ms=nuevos(await leer('media','folder','==',id));
+  return{title:'Carpeta',body:`<div class="pad"><div class="card post"><h3>📁 ${esc(f.title)}</h3><div class="quien">${fd(f.date)}${f.place?' · 📍 '+esc(f.place):''}</div>${firma(f)}${quienes(f)}<div class="acc">${meGusta('folders',f)}${!ms.length?btnBorrar('folders',f):''}</div></div>
+  <button class="btn" data-act="cElegir">${ic('photo')} Subir fotos y videos</button><input type="file" id="cfr" data-folder="${esc(id)}" accept="image/*,video/*" multiple hidden>
+  <p class="note-t">Videos hasta 100 MB, fotos hasta 10 MB.</p>
+  <div class="gal">${ms.map(m=>`<button data-go="foto/${esc(m.id)}"><img src="${esc(seguro(m.thumb))}" loading="lazy" alt="">${m.type==='video'?`<span class="pl">${ic('play')}</span>`:''}</button>`).join('')}</div>
+  ${await comentarios('folders_'+id)}</div>`}});
+A.cElegir=()=>$('#cfr').click();
+async function subirArchivo(file,type){const f=new FormData();f.append('file',file);f.append('upload_preset',NUBE.preset);f.append('tags',TAG);
+  const r=await fetch(`https://api.cloudinary.com/v1_1/${NUBE.cloud}/${type==='video'?'video':'image'}/upload`,{method:'POST',body:f});
+  const d=await r.json();if(!r.ok)throw new Error(d.error&&d.error.message||'no se pudo subir');
+  const con=t=>d.secure_url.replace('/upload/','/upload/'+t+'/');const ext=(u,e)=>u.replace(/\.\w+$/,'.'+e);
+  return type==='video'?{url:ext(con('q_auto'),'mp4'),thumb:ext(con('so_0,c_fill,w_360,h_360'),'jpg'),orig:con('fl_attachment')}
+    :{url:d.secure_url,thumb:ext(con('c_fill,w_360,h_360,q_auto'),'jpg'),orig:con('fl_attachment')}}
+document.addEventListener('change',async e=>{const t=e.target;if(t.id!=='cfr')return;
+  const files=[...t.files],folder=t.dataset.folder;t.value='';let ok=0,n=0;const mal=[];
+  for(const file of files){toast(`Subiendo ${++n} de ${files.length}… no cierres la app`,600000);
+    const type=file.type.startsWith('video')?'video':'photo';
+    try{if(file.size>(type==='video'?100:10)*1048576)throw new Error(type==='video'?'el video pasa de 100 MB':'la foto pasa de 10 MB');
+      await nuevo('media',{folder,type,...await subirArchivo(file,type),likes:[]});ok++}catch(err){console.error(err);mal.push(motivo(err))}}
+  if(parse().v==='carpeta')await render();
+  toast(mal.length?`Subidos ${ok}. Fallaron ${mal.length}: ${mal[0]}`:`Listo ✅ ${ok} subido(s)`,mal.length?6000:2500)});
+
+R.foto=vista('Recuerdo',async id=>{const m=await uno('media',id);if(!m)return{title:'Recuerdo',body:empty('🤷','Ya no existe.')};
+  return{title:'Recuerdo',body:`<div class="pad">${m.type==='video'?`<video class="grande" src="${esc(seguro(m.url))}" poster="${esc(seguro(m.thumb))}" controls playsinline></video>`:`<img class="grande" src="${esc(seguro(m.url))}" alt="">`}
+  <div class="card post" style="margin-top:12px">${firma(m)}${quienes(m)}<div class="acc">${meGusta('media',m)}<a href="${esc(seguro(m.orig))}">${ic('dl')} Descargar</a>${btnBorrar('media',m)}</div></div>${await comentarios('media_'+id)}</div>`}});
+
+/* ---------- Peticiones de oración ---------- */
+R.oracion=vista('Peticiones de oración',async()=>{const l=nuevos(await leer('prayers'));
+  return{title:'Oración',right:`<button data-act="cPeticion">${ic('add')}</button>`,body:`<div class="pad"><button class="btn" data-act="cPeticion" style="margin-bottom:14px">🙏 Nueva petición</button>
+  ${l.length?l.map(p=>`<div class="card post">${p.answered?'<div style="font-weight:700;color:var(--g2)">✅ Respondida, ¡gloria a Dios!</div>':''}<p>${esc(p.text)}</p><div class="quien">Pide <b>${esc(nom(p.by))}</b> · ${cuando(p.t)}</div>${(p.likes||[]).length?`<div class="quien">🙏 Orando: ${p.likes.map(u=>esc(nom(u))).join(', ')}</div>`:''}
+   <div class="acc">${meGusta('prayers',p,'Estoy orando')}<button data-go="peticion/${esc(p.id)}">💬 Comentar</button>${p.by===U.user&&!p.answered?`<button data-act="cRespondida" data-id="${esc(p.id)}">✅ Respondida</button>`:''}${btnBorrar('prayers',p)}</div></div>`).join(''):empty('🙏','No hay peticiones todavía.')}</div>`}});
+R.peticion=vista('Petición',async id=>{const p=await uno('prayers',id);if(!p)return{title:'Petición',body:empty('🤷','Ya no existe.')};
+  return{title:'Petición de oración',body:`<div class="pad"><div class="card post"><p>${esc(p.text)}</p><div class="quien">Pide <b>${esc(nom(p.by))}</b></div></div>${await comentarios('prayers_'+id)}</div>`}});
+A.cPeticion=()=>{if(!activo())return go('oracion');formu('Petición de oración','cPeticion','<label>¿Por qué oramos?<textarea name="text" required maxlength="1000" style="min-height:130px"></textarea></label>','Compartir con el grupo')};
+SUB.cPeticion=f=>unaVez('pet',async()=>{await nuevo('prayers',{text:new FormData(f).get('text').trim(),answered:false,likes:[]});closeModal();render();toast('Compartida 🙏')});
+A.cRespondida=d=>intentar(async()=>{await F.updateDoc(ref('prayers',d.id),{answered:true});render()});
+
+/* ---------- Bloc de notas ---------- */
+async function misNotas(){const[g,m]=await Promise.all([leer('notes','shared','==',true),leer('notes','by','==',U.user)]);
+  const t={};[...g,...m].forEach(n=>t[n.id]=n);return nuevos(Object.values(t))}
+R.notes=vista('Mi Bloc',async()=>{const l=await misNotas(),locales=S.notes.filter(n=>!n.subida);
+  return{title:'Mi Bloc de Notas',right:`<button data-act="newNote">${ic('edit')}</button>`,body:`<div class="pad"><button class="btn" data-act="newNote" style="margin-bottom:14px">${ic('add')} Nueva nota</button>
+  ${locales.length?`<button class="aviso" data-act="cSubirNotas">📒 Tenés ${locales.length} nota(s) guardada(s) solo en este celular. Tocá para pasarlas a tu cuenta como privadas.</button>`:''}
+  ${l.length?l.map(n=>`<button class="card post carp" data-go="nota/${esc(n.id)}"><h3>${n.shared?'👥':'🔒'} ${esc(n.title)}</h3><span class="quien"><b>${esc(nom(n.by))}</b> · ${cuando(n.t)}${(n.likes||[]).length?' · ❤️ '+n.likes.length:''}</span></button>`).join(''):empty('📒','Todavía no hay notas.')}</div>`}});
+R.nota=vista('Nota',async id=>{const n=await uno('notes',id);if(!n)return{title:'Nota',body:empty('🤷','Ya no existe.')};
+  const mia=n.by===U.user;
+  return{title:'Nota',right:mia?`<button data-act="cEditarNota" data-id="${esc(id)}">${ic('edit')}</button>`:'',body:`<div class="pad"><div class="card post"><h3>${esc(n.title)}</h3>${firma(n)}<div class="quien">${n.shared?'👥 La ve el grupo':'🔒 Solo vos la ves'}</div><p>${esc(n.text)}</p>${quienes(n)}<div class="acc">${n.shared?meGusta('notes',n):''}${mia?btnBorrar('notes',n):''}</div></div>${n.shared?await comentarios('notes_'+id):''}</div>`}});
+function notaForm(n={}){formu(n.id?'Editar nota':'Nueva nota','cNota',`<label>Título<input name="title" required maxlength="80" value="${esc(n.title)}"></label><label>Nota<textarea name="text" maxlength="5000" style="min-height:180px">${esc(n.text)}</textarea></label>
+  <label>¿Quién la ve?<select name="shared"><option value="">🔒 Solo yo</option><option value="1" ${n.shared?'selected':''}>👥 Todo el grupo</option></select></label>`,'Guardar',`data-id="${esc(n.id||'')}"`)}
+A.newNote=()=>{closeModal();if(!activo())return go('notes');notaForm()};
+A.cEditarNota=d=>intentar(async()=>notaForm(await uno('notes',d.id)));
+SUB.cNota=f=>unaVez('nota',async()=>{const d=Object.fromEntries(new FormData(f)),o={title:d.title.trim(),text:d.text,shared:!!d.shared};
+  if(f.dataset.id)await F.updateDoc(ref('notes',f.dataset.id),o);else await nuevo('notes',{...o,likes:[]});closeModal();render();toast('Nota guardada ✅')});
+A.cSubirNotas=()=>unaVez('subirNotas',async()=>{for(const n of S.notes.filter(n=>!n.subida)){
+    await nuevo('notes',{title:(n.title||'Sin título').slice(0,80),text:String(n.body||'').slice(0,5000),shared:false,likes:[]});n.subida=true;await dbPut('notes',n)}
+  render();toast('Notas pasadas a tu cuenta ✅')});
+
+/* ---------- Administrador ---------- */
+R.admin=vista('Solicitudes',async()=>{if(!soyAdmin())return{title:'Solicitudes',body:empty('🔒','Solo para el administrador.')};
+  const[ms,rs]=await Promise.all([leer('members'),leer('resets')]);
+  const pend=ms.filter(m=>m.status==='pend'),otros=ms.filter(m=>m.status!=='pend'&&m.id!==ADMIN),rp=rs.filter(r=>r.status==='pend');
+  const fila=(m,btns)=>`<div class="card post"><b>${esc(m.name)}</b><div class="quien">usuario: ${esc(m.id)}</div><div class="acc">${btns}</div></div>`;
+  const est=(m,s,t,c)=>`<button class="${c}" data-act="cEstado" data-id="${esc(m.id)}" data-s="${s}">${t}</button>`;
+  return{title:'Solicitudes',body:`<div class="pad"><div class="sec"><h3>Quieren entrar (${pend.length})</h3></div>${pend.map(m=>fila(m,est(m,'ok','✔ Aceptar','si')+est(m,'no','✖ Rechazar','no'))).join('')||'<p class="note-t">Nadie por ahora.</p>'}
+  <div class="sec"><h3>Cambio de contraseña (${rp.length})</h3></div>${rp.length?'<div class="aviso">Antes de aceptar, preguntale a tu amigo su código y fijate que sea igual.</div>':''}${rp.map(r=>`<div class="card post"><b>${esc(nom(r.user))}</b><div class="quien">usuario: ${esc(r.user)} · código: <b>${esc(r.code)}</b></div><div class="acc"><button class="si" data-act="cReset" data-id="${esc(r.id)}" data-s="ok">✔ Aceptar</button><button class="no" data-act="cReset" data-id="${esc(r.id)}" data-s="">✖ Rechazar</button></div></div>`).join('')||'<p class="note-t">Sin pedidos.</p>'}
+  <div class="sec"><h3>El grupo</h3></div>${otros.map(m=>fila(m,m.status==='ok'?est(m,'no','Quitar acceso','no'):est(m,'ok','Dar acceso','si'))).join('')||'<p class="note-t">Todavía no hay nadie más.</p>'}</div>`}});
+A.cEstado=d=>intentar(async()=>{await F.updateDoc(ref('members',d.id),{status:d.s});render();toast('Hecho ✅')});
+A.cReset=d=>intentar(async()=>{if(d.s)await F.updateDoc(ref('resets',d.id),{status:'ok'});else await F.deleteDoc(ref('resets',d.id));render();toast('Hecho ✅')});
+
+/* ---------- Inicio, perfil y miembros ---------- */
+const antes={home:R.home,perfil:R.perfil,members:R.members};
+R.home=async()=>{const o=await antes.home();let av_='';
+  if(listo&&!fallo){
+    if(PIDE&&PIDE.status==='ok')av_=tarjetaCuenta();
+    else if(!U)av_=`<button class="aviso" data-go="perfil">👋 Entrá o creá tu usuario para ver y compartir con el grupo.</button>`;
+    else if(U.status==='pend')av_=`<div class="aviso">⏳ Esperando que Mauricio te acepte.</div>`;
+    if(soyAdmin()&&PENDIENTES)av_+=`<button class="aviso" data-go="admin">🔔 Tenés ${PENDIENTES} solicitud(es) por revisar.</button>`}
+  o.body=o.body.replace('<div class="pad">','<div class="pad">'+av_).replace('<div class="grid6">','<button class="btn" data-go="oracion" style="margin-top:12px">🙏 Peticiones de oración</button><div class="grid6">');
+  return o};
+function miCuenta(){return `<div class="card post"><h3>${esc(U.name)}</h3><div class="quien">usuario: <b>${esc(U.user)}</b>${soyAdmin()?' · 👑 Administrador':''}</div><div class="acc">${soyAdmin()?`<button class="si" data-go="admin">Solicitudes${PENDIENTES?' ('+PENDIENTES+')':''}</button>`:'<button data-act="cOlvide">🔑 Pedir cambio de contraseña</button>'}<button data-act="cSalir">Salir</button></div></div>`}
+R.perfil=async()=>({title:'Mi perfil',body:`<div class="pad">${tarjetaCuenta()}${activo()?miCuenta():''}</div>`});
+R.members=async()=>{const o=await antes.members();if(!activo())return o;
+  try{const l=(await leer('members')).filter(m=>m.status==='ok');
+    o.body=`<div class="pad" style="padding-bottom:0"><div class="card post"><b>Con usuario en la app (${l.length})</b>${l.map(m=>`<div class="com">${m.id===ADMIN?'👑':'👤'} ${esc(m.name)}</div>`).join('')}</div></div>`+o.body}catch(e){console.error(e)}
+  return o};
+
+/* ---------- Arranque ---------- */
+const primero=()=>{if(db)render();else setTimeout(primero,200)};
+(async()=>{try{
+  const[a,b,c]=await Promise.all(['app','auth','firestore'].map(n=>import(SDK+'firebase-'+n+'.js')));
+  F={...a,...b,...c};const app=F.initializeApp(CFG);auth=F.getAuth(app);fdb=F.getFirestore(app);
+  F.onAuthStateChanged(auth,u=>{listo=true;if(!cambiando){seguir(u);refrescar()}});
+}catch(e){console.error(e);listo=true;fallo=true;primero()}})();
+primero();
+</script>
 <div id="inst" hidden>
 <img src="icono-192.png" alt="">
 <div class="tx"><b>Instalar en el dispositivo</b><small id="instMsg">Tené PEJIS como aplicación</small></div>
