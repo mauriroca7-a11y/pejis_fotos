@@ -277,15 +277,18 @@ const b2d=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f
 const NAVS=[['home','Inicio','home'],['events','Eventos','cal'],['+'],['games','Juegos','game'],['perfil','Perfil','person']];
 const parse=()=>{const h=location.hash.replace(/^#\/?/,'').split('/');return{v:h[0]||'home',id:h[1]||null}};
 const go=p=>{location.hash='#/'+p};
-let urls=[];
+let urls=[],TURNO=0,RUTA='';
 async function render(){
-  const{v,id}=parse();closeDrawer();G=null;
+  const mio=++TURNO,{v,id}=parse();closeDrawer();G=null;
+  const otra=RUTA!==location.hash;RUTA=location.hash;
+  const espera=otra&&setTimeout(()=>{if(mio===TURNO)$('#view').innerHTML='<div class="empty"><span class="em">⏳</span>Cargando…</div>'},150);
   urls.forEach(u=>URL.revokeObjectURL(u));urls=[];
   const f=R[v]||R.home;
   let o;try{o=await f(id)}catch(e){console.error(e);o={title:'Error',body:`<div class="empty"><span class="em">⚠️</span>Algo salió mal.<br><small>${esc(e.message)}</small></div>`}}
+  clearTimeout(espera);if(mio!==TURNO)return;
   $('#top').innerHTML=o.top||`<button data-act="back">${ic('back')}</button><div class="t">${esc(o.title||'')}</div>${o.right||'<span style="width:40px"></span>'}`;
   $('#view').innerHTML=o.body;$('#view').scrollTop=0;
-  const key=['member'].includes(v)?'members':['event'].includes(v)?'events':['game'].includes(v)?'games':v;
+  const key=['member'].includes(v)?'members':['event'].includes(v)?'events':['game','sala'].includes(v)?'games':v;
   $('#nav').innerHTML=NAVS.map(n=>n[0]==='+'?`<button class="plus" data-act="plus">${ic('add')}</button>`:`<button class="${key===n[0]?'on':''}" data-go="${n[0]}">${ic(n[2])}<span>${n[1]}</span></button>`).join('');
   if(o.after)o.after();
 }
@@ -378,6 +381,7 @@ R.games=async()=>({title:'Juegos y Trivias',body:`<div class="pad">
   <button class="gcard g1" data-go="game/bible"><span class="ei">📖</span><div><b>Trivia Bíblica</b><small>¿Cuánto sabes de la Palabra?</small><span class="pl">Jugar ▶</span></div></button>
   <button class="gcard g2" data-go="game/pejis"><span class="ei">❓</span><div><b>Trivia Pejis</b><small>Conoce más de tu grupo</small><span class="pl">Jugar ▶</span></div></button>
   <button class="gcard g3" data-go="game/memory"><span class="ei">🃏</span><div><b>Memory Pejis</b><small>Encuentra las parejas</small><span class="pl">Jugar ▶</span></div></button>
+  <button class="btn ghost" data-go="game/records">🏆 Récords de juego</button>
   <p class="note-t">Las preguntas de Trivia Pejis salen de los datos de los miembros y de las que tú agregues.</p></div>`});
 
 const CATS=[['comidas','🍔','Comidas'],['restaurantes','🍽️','Restaurantes'],['mercados','🛒','Mercados'],['parques','🌳','Parques'],['cines','🎬','Cines'],['circos','🎪','Circos'],['tiendas','🛍️','Tiendas'],['gasolineras','⛽','Gasolineras'],['farmacias','💊','Farmacias'],['hoteles','🛏️','Hoteles'],['gimnasios','🏋️','Gimnasios'],['eventos','🌟','Eventos'],['piscinas','🏖️','Piscinas y balnearios'],['iglesias','⛪','Iglesias'],['otros','🔎','Otros']];
@@ -569,10 +573,12 @@ R.recuerdos=async()=>({title:'Recuerdos',right:`<button data-act="pickMemories">
 
 /* ================= Juegos ================= */
 const BIBLE=[["¿Cuál es el primer libro de la Biblia?", "Génesis", "Éxodo", "Mateo", "Salmos"], ["¿Cuál es el último libro de la Biblia?", "Apocalipsis", "Judas", "Malaquías", "Hechos"], ["¿Cómo se llamaba la primera mujer creada por Dios?", "Eva", "Sara", "María", "Rebeca"], ["¿Quién construyó un arca enorme para salvarse del diluvio?", "Noé", "Abraham", "Moisés", "David"], ["¿En qué ciudad nació Jesús?", "Belén", "Nazaret", "Jerusalén", "Capernaúm"], ["¿Quiénes eran los padres terrenales de Jesús?", "María y José", "Elisabet y Zacarías", "Ana y Elcana", "Sara y Abraham"], ["¿Cuántos discípulos principales eligió Jesús?", "12", "7", "10", "40"], ["¿Qué animal se tragó a Jonás?", "Un gran pez (ballena)", "Un león", "Un cocodrilo", "Una serpiente"], ["¿Quién derrotó al gigante Goliat usando una honda y una piedra?", "David", "Sansón", "Saúl", "Josué"], ["¿En qué río fue bautizado Jesús?", "El río Jordán", "El río Nilo", "El río Éufrates", "El río Tigris"], ["¿Cuántos días tardó Dios en crear el mundo según el relato del Génesis?", "6 días (descansó el séptimo)", "3 días", "10 días", "40 días"], ["¿Cuál es la oración que Jesús enseñó a sus discípulos?", "El Padre Nuestro", "El Salmo 23", "El Magníficat", "El Shemá"], ["¿Quién traicionó a Jesús por 30 monedas de plata?", "Judas Iscariote", "Pedro", "Tomás", "Pilato"], ["¿En qué día de la semana resucitó Jesús según los Evangelios?", "El primer día (domingo)", "El sábado", "El viernes", "El lunes"], ["¿Quién recibió las tablas con los Diez Mandamientos en el monte Sinaí?", "Moisés", "Aarón", "Josué", "Elías"], ["¿Cuál es el salmo más conocido que empieza diciendo \"El Señor es mi pastor, nada me faltará\"?", "El Salmo 23", "El Salmo 91", "El Salmo 1", "El Salmo 150"], ["¿Qué pidió Salomón a Dios cuando le dijo que pidiera lo que quisiera?", "Sabiduría", "Riquezas", "Larga vida", "Victoria en la guerra"], ["¿En qué idioma se escribió mayoritariamente el Nuevo Testamento?", "Griego", "Hebreo", "Latín", "Arameo"], ["¿Quién fue arrojado al foso de los leones y sobrevivió?", "Daniel", "José", "Jeremías", "Elías"], ["¿Qué celebran los cristianos en Navidad?", "El nacimiento de Jesús", "La resurrección de Jesús", "El bautismo de Jesús", "La venida del Espíritu Santo"], ["¿Cómo se llamaban los dos primeros hijos de Adán y Eva?", "Caín y Abel", "Jacob y Esaú", "Isaac e Ismael", "Sem y Cam"], ["¿Qué señal dio Dios a Noé después del diluvio como promesa de no volver a destruir la tierra con agua?", "El arcoíris", "Una estrella", "Una paloma", "Una nube"], ["¿Cómo se llamaba la esposa de Abraham que se rió al escuchar que tendría un hijo en su vejez?", "Sara", "Rebeca", "Raquel", "Agar"], ["¿Qué vendió Esaú a su hermano Jacob por un plato de lentejas?", "Su primogenitura", "Su túnica", "Sus ovejas", "Su campo"], ["¿En qué ciudad se confundieron los idiomas y se detuvo la construcción de una gran torre?", "Babel", "Nínive", "Sodoma", "Jericó"], ["¿Quién fue la madre de Samuel que oró con tanta angustia en el templo que el sacerdote Elí pensó que estaba ebria?", "Ana", "Penina", "Noemí", "Elisabet"], ["¿Cuál era el oficio de Mateo antes de seguir a Jesús?", "Cobrador de impuestos", "Pescador", "Carpintero", "Médico"], ["¿Qué milagro hizo Jesús en las bodas de Caná?", "Convirtió el agua en vino", "Multiplicó los panes", "Sanó a un ciego", "Calmó la tormenta"], ["¿Cómo se llamaban las dos hermanas de Lázaro a quienes Jesús visitaba con frecuencia?", "Marta y María", "Lea y Raquel", "Rut y Orfa", "Juana y Susana"], ["¿Cuántos panes y peces utilizó Jesús para alimentar a una gran multitud (en el milagro de los cinco panes)?", "5 panes y 2 peces", "7 panes y 3 peces", "2 panes y 5 peces", "12 panes y 2 peces"], ["¿Quién pidió el cuerpo de Jesús después de la crucifixión para sepultarlo en su propia tumba nueva?", "José de Arimatea", "Nicodemo", "Pedro", "Juan"], ["¿Qué apóstol dudó de la resurrección de Jesús hasta ver y tocar sus heridas?", "Tomás", "Pedro", "Felipe", "Andrés"], ["¿Cómo se llamaba la mujer que ayudó a los espías israelitas en Jericó escondiéndolos?", "Rajab", "Dalila", "Débora", "Rut"], ["¿Qué juez de Israel tenía una fuerza extraordinaria ligada a su cabello?", "Sansón", "Gedeón", "Jefté", "Otoniel"], ["¿Cuál fue el primer rey de Israel?", "Saúl", "David", "Salomón", "Samuel"], ["¿Qué profeta fue llevado al cielo en un carro de fuego?", "Elías", "Eliseo", "Isaías", "Enoc"], ["¿En qué ciudad fueron llamados \"cristianos\" por primera vez los seguidores de Jesús?", "Antioquía", "Jerusalén", "Roma", "Éfeso"], ["¿Quién acompañó principalmente a Pablo en su primer viaje misionero?", "Bernabé", "Silas", "Timoteo", "Lucas"], ["¿Cómo se llamaba el carcelero de Filipos que se convirtió tras un terremoto y preguntó qué debía hacer para ser salvo?", "La Biblia no dice su nombre", "Cornelio", "Julio", "Crispo"], ["¿Cuál es el libro del Nuevo Testamento con menos versículos?", "2 Juan", "Judas", "Filemón", "Tito"], ["¿Cómo se llamaba el padre de Noé?", "Lamec", "Matusalén", "Enoc", "Set"], ["¿Cuántos años vivió Matusalén, el hombre más longevo mencionado en la Biblia?", "969 años", "930 años", "950 años", "777 años"], ["¿Cómo se llamaba la esposa egipcia que el faraón dio a José?", "Asenat", "Séfora", "Agar", "Zilpa"], ["¿Qué tribu de Israel no recibió una porción territorial como las demás porque su heredad era el sacerdocio y el servicio al Señor?", "La tribu de Leví", "La tribu de Judá", "La tribu de Benjamín", "La tribu de Dan"], ["¿Cómo se llamaba el suegro de Moisés, sacerdote de Madián?", "Jetro", "Labán", "Hur", "Balaam"], ["¿Qué rey de Judá encontró el \"Libro de la Ley\" durante las reparaciones del templo?", "Josías", "Ezequías", "Manasés", "Josafat"], ["¿Cómo se llamaba el copero del rey Artajerjes que regresó a Jerusalén para reconstruir sus muros?", "Nehemías", "Esdras", "Zorobabel", "Daniel"], ["¿Cuál es el capítulo más largo de toda la Biblia?", "El Salmo 119", "El Salmo 117", "Isaías 53", "El Salmo 78"], ["¿Cuál es el capítulo más corto de toda la Biblia?", "El Salmo 117", "El Salmo 23", "El Salmo 134", "El Salmo 1"], ["¿Qué profeta anunció que el Mesías nacería en Belén de Efrata?", "Miqueas", "Isaías", "Zacarías", "Malaquías"], ["¿Cómo se llamaba el sumo sacerdote que presidió el juicio contra Jesús ante el Sanedrín?", "Caifás", "Anás", "Gamaliel", "Pilato"], ["¿Qué centurión romano envió a pedir que Jesús sanara a su siervo sin que tuviera que entrar a su casa?", "El centurión de Capernaúm", "Cornelio", "Julio", "Longino"], ["¿Cómo se llamaba la pareja de fabricantes de tiendas que trabajó con Pablo en Corinto y Éfeso?", "Priscila y Aquila", "Ananías y Safira", "Andrónico y Junias", "Filemón y Apia"], ["¿En qué isla estaba desterrado el apóstol Juan cuando recibió las visiones del Apocalipsis?", "Patmos", "Creta", "Chipre", "Malta"], ["¿Qué discípulo fue elegido por sorteo para ocupar el lugar de Judas Iscariote entre los doce?", "Matías", "Bernabé", "Silas", "Matatías"], ["¿Cómo se llamaba el joven que se quedó dormido en una ventana mientras Pablo predicaba y cayó desde un tercer piso?", "Eutico", "Tíquico", "Trófimo", "Onésimo"], ["¿Qué rey de Babilonia enloqueció por siete años comiendo hierba como buey hasta reconocer la soberanía de Dios?", "Nabucodonosor", "Belsasar", "Darío", "Ciro"], ["¿Cuál era el nombre original de Ester antes de ser llevada al palacio?", "Hadasa", "Vasti", "Abigail", "Mical"], ["¿Qué personaje del Antiguo Testamento luchó toda la noche contra un hombre/ángel en el vado de Jaboc y recibió un nuevo nombre?", "Jacob", "Esaú", "José", "Gedeón"], ["¿En qué carta de Pablo está el llamado \"capítulo del amor\"?", "1 Corintios", "Romanos", "Efesios", "Gálatas"]];
-const NIVELES=[['📗','Nivel 1','Muy básicas · 20 preguntas'],['📘','Nivel 2','Un poco más detalladas · 20 preguntas'],['📕','Nivel 3','Más difíciles · 20 preguntas']];
+const NIVELES=[['📗','Nivel 1','Muy básicas · 10 al azar'],['📘','Nivel 2','Un poco más detalladas · 10 al azar'],['📕','Nivel 3','Más difíciles · 10 al azar']];
 const CERRADOS=['Preguntas del Nuevo Testamento','Preguntas del Antiguo Testamento','La vida de Jesús','Milagros y parábolas','Mujeres de la Biblia','Los apóstoles'];
-function jugarNivel(n){quizStart('Trivia Bíblica · Nivel '+n,BIBLE.slice((n-1)*20,n*20).map(b=>({q:b[0],a:b[1],opts:shuffle(b.slice(1))})),'bible'+n,20)}
-let G=null;
+function jugarNivel(n){quizStart('Trivia Bíblica · Nivel '+n,BIBLE.slice((n-1)*20,n*20).map(b=>({q:b[0],a:b[1],opts:shuffle(b.slice(1))})),'bible'+n)}
+let G=null,ALFIN=null,ALSALIR=null;
+const crono=ms=>`${Math.floor(ms/60000)}:${((ms%60000)/1000).toFixed(1).padStart(4,'0')}`;
+setInterval(()=>{const c=document.querySelector('#tq');if(c&&G&&G.t==='quiz'&&G.pick==null)c.textContent='⏱ '+crono(G.ms+Date.now()-G.t0)},200);
 function mk(q,a,pool){const w=shuffle(pool.filter(x=>x!==a)).slice(0,3);return{q,a,opts:shuffle([a,...w])}}
 function pejisQs(){const ms=S.members,qs=[];
   if(ms.length>=2){const names=ms.map(m=>m.name);
@@ -580,13 +586,13 @@ function pejisQs(){const ms=S.members,qs=[];
     ms.filter(m=>m.bday).forEach(m=>{const[,mo,d]=m.bday.split('-');if(ms.filter(x=>x.bday&&x.bday.slice(5)===m.bday.slice(5)).length===1)qs.push(mk(`¿Quién cumple años el ${+d} de ${MESL[+mo-1]}?`,m.name,names))});
     ms.filter(m=>m.role&&ms.filter(x=>x.role===m.role).length===1).forEach(m=>qs.push(mk(`¿Quién es el/la ${m.role}?`,m.name,names)))}
   S.trivia.forEach(t=>qs.push({q:t.q,a:t.a,opts:shuffle([t.a,...t.w])}));return qs}
-function quizStart(title,qs,kind,max=10){G={t:'quiz',kind,title,qs:shuffle(qs).slice(0,max),i:0,s:0,done:false,pick:null};quizRender()}
+function quizStart(title,qs,kind,max=10){G={t:'quiz',kind,title,qs:shuffle(qs).slice(0,max),i:0,s:0,done:false,pick:null,ms:0,t0:Date.now()};quizRender()}
 function quizRender(){const v=$('#view');
-  if(G.i>=G.qs.length){const p=Math.round(G.s/G.qs.length*100);v.innerHTML=`<div class="pad big-s"><div class="e">${p>=80?'🏆':p>=50?'👏':'💪'}</div><h2>${G.s} / ${G.qs.length}</h2><p style="color:var(--mu);font-size:17px">${p>=80?'¡Excelente! Eres un verdadero Peji.':p>=50?'¡Muy bien! Sigue así.':'¡Buen intento! Revisa y vuelve a jugar.'}</p><button class="btn" data-act="quizAgain">Jugar otra vez</button><div style="height:10px"></div><button class="btn ghost" data-go="${G.kind.startsWith('bible')?'game/bible':'games'}">${G.kind.startsWith('bible')?'Elegir otro nivel':'Volver a juegos'}</button></div>`;return}
+  if(G.i>=G.qs.length){const p=Math.round(G.s/G.qs.length*100);v.innerHTML=`<div class="pad big-s"><div class="e">${p>=80?'🏆':p>=50?'👏':'💪'}</div><h2>${G.s} / ${G.qs.length}</h2>${G.kind.startsWith('bible')?`<p style="font-size:22px;font-weight:700;margin:0">⏱ ${crono(G.ms)}</p><p id="rec" style="color:var(--g2);font-weight:700"></p>`:''}<p style="color:var(--mu);font-size:17px">${p>=80?'¡Excelente! Eres un verdadero Peji.':p>=50?'¡Muy bien! Sigue así.':'¡Buen intento! Revisa y vuelve a jugar.'}</p><button class="btn" data-act="quizAgain">Jugar otra vez</button>${G.kind.startsWith('bible')?'<div style="height:10px"></div><button class="btn ghost" data-go="game/records">🏆 Récords de juego</button>':''}<div style="height:10px"></div><button class="btn ghost" data-go="${G.kind.startsWith('bible')?'game/bible':'games'}">${G.kind.startsWith('bible')?'Elegir otro nivel':'Volver a juegos'}</button></div>`;if(!G.done){G.done=true;if(ALFIN&&G.kind.startsWith('bible'))ALFIN(G)}return}
   const q=G.qs[G.i];
-  v.innerHTML=`<div class="pad q"><div class="qh"><span>Pregunta ${G.i+1}/${G.qs.length}</span><span>⭐ ${G.s}</span></div><div class="qbar"><i style="width:${G.i/G.qs.length*100}%"></i></div><h3>${esc(q.q)}</h3>${q.opts.map((o,i)=>`<button class="qo ${G.pick!=null?(o===q.a?'ok':(i===G.pick?'no':'')):''}" ${G.pick!=null?'disabled':''} data-act="ans" data-i="${i}">${esc(o)}</button>`).join('')}${G.pick!=null?`<button class="btn" data-act="qnext" style="margin-top:6px">${G.i+1>=G.qs.length?'Ver resultado':'Siguiente'} ›</button>`:''}</div>`}
+  v.innerHTML=`<div class="pad q"><div class="qh"><span>Pregunta ${G.i+1}/${G.qs.length}</span><span id="tq">⏱ ${crono(G.pick==null?G.ms+Date.now()-G.t0:G.ms)}</span><span>⭐ ${G.s}</span></div><div class="qbar"><i style="width:${G.i/G.qs.length*100}%"></i></div><h3>${esc(q.q)}</h3>${q.opts.map((o,i)=>`<button class="qo ${G.pick!=null?(o===q.a?'ok':(i===G.pick?'no':'')):''}" ${G.pick!=null?'disabled':''} data-act="ans" data-i="${i}">${esc(o)}</button>`).join('')}${G.pick!=null?`<button class="btn" data-act="qnext" style="margin-top:6px">${G.i+1>=G.qs.length?'Ver resultado':'Siguiente'} ›</button>`:''}</div>`}
 R.game=async id=>{
-  if(id==='bible')return{title:'Trivia Bíblica',body:`<div class="pad"><div class="sec" style="margin-top:0"><h3>Elegí un nivel</h3></div>
+  if(id==='bible')return{title:'Trivia Bíblica',body:`<div class="pad"><button class="btn ghost" data-go="game/records" style="margin-bottom:14px">🏆 Récords de juego</button><div class="sec" style="margin-top:0"><h3>Elegí un nivel</h3></div>
     ${NIVELES.map((n,i)=>`<button class="gcard g${i+1}" data-go="game/bible-${i+1}"><span class="ei">${n[0]}</span><div><b>${n[1]}</b><small>${n[2]}</small><span class="pl">Jugar ▶</span></div></button>`).join('')}
     <div class="sec"><h3>Próximamente</h3></div>${CERRADOS.map(c=>`<button class="gcard" data-act="cerrado" style="background:#dde5dd;color:#6a7f6d;box-shadow:none"><span class="ei" style="font-size:34px">🔒</span><div><b style="font-size:16px">${c}</b><small style="margin:2px 0 0">Todavía no está desbloqueado</small></div></button>`).join('')}</div>`};
   const nv=/^bible-([123])$/.exec(id||'');
@@ -653,8 +659,8 @@ const A={
  async pegarMapa(){try{const t=await navigator.clipboard.readText();if(!t)return toast('No hay nada copiado');ponerMapa(t.trim())}catch(_){toast('Mantené apretada la casilla y elegí Pegar',4000)}},
  useGps(){if(!navigator.geolocation)return toast('Este dispositivo no permite ubicación');toast('Buscando ubicación…',8000);
    navigator.geolocation.getCurrentPosition(p=>{const f=$('form[data-form=place]');if(!f)return;f.lat.value=p.coords.latitude.toFixed(6);f.lng.value=p.coords.longitude.toFixed(6);f.map.value=`https://www.google.com/maps?q=${f.lat.value},${f.lng.value}`;toast('Ubicación añadida 📍')},()=>toast('No pude obtener la ubicación (revisa permisos)',3500),{enableHighAccuracy:true,timeout:10000})},
- ans(d){if(G.pick!=null)return;const q=G.qs[G.i];G.pick=+d.i;if(q.opts[G.pick]===q.a)G.s++;quizRender()},
- qnext(){G.i++;G.pick=null;quizRender()},
+ ans(d){if(G.pick!=null)return;G.ms+=Date.now()-G.t0;const q=G.qs[G.i];G.pick=+d.i;if(q.opts[G.pick]===q.a)G.s++;quizRender()},
+ qnext(){G.i++;G.pick=null;G.t0=Date.now();quizRender()},
  cerrado(){toast('🔒 Este todavía no está desbloqueado')},
  quizAgain(){if(G.kind.startsWith('bible'))jugarNivel(+G.kind.slice(5));else quizStart('Trivia Pejis',pejisQs(),'pejis')},
  newQ(){sheet('Nueva pregunta',`<form data-form="question"><label>Pregunta<input name="q" required maxlength="140" placeholder="¿Dónde fue nuestro primer campamento?"></label><label>Respuesta correcta<input name="a" required maxlength="60"></label><label>Incorrecta 1<input name="w1" required maxlength="60"></label><label>Incorrecta 2 (opcional)<input name="w2" maxlength="60"></label><label>Incorrecta 3 (opcional)<input name="w3" maxlength="60"></label><div style="margin-top:16px"><button class="btn">Guardar</button></div></form>`)},
@@ -679,7 +685,7 @@ document.addEventListener('change',async e=>{const t=e.target;
   else if(t.id==='meSel'){await setKV('me',t.value);toast('Guardado ✅')}
   else if(t.dataset&&t.dataset.pick){const f=t.files[0];if(!f)return;try{const k=t.dataset.pick,b=await imgBlob(f,k==='member'?320:k==='event'?1000:640,.8),u=await b2d(b);TMP.photo=u;
     $('#pv').innerHTML=k==='event'?`<img class="prev" src="${u}" alt="">`:k==='member'?av({photo:u,badge:''},84):`<img src="${u}" style="width:84px;height:84px;border-radius:14px;object-fit:cover" alt="">`}catch(_){toast('No pude leer esa imagen')}}});
-window.addEventListener('hashchange',()=>{closeLb();render()});
+window.addEventListener('hashchange',()=>{closeLb();if(ALSALIR)ALSALIR();render()});
 
 /* ================= Inicio ================= */
 (async()=>{
@@ -748,15 +754,16 @@ const unaVez=async(k,fn)=>{if(ocupado.has(k))return;ocupado.add(k);try{await int
 const usuarioDe=a=>a&&a.email?a.email.split('@')[0].split('.')[0]:null;
 let cambiando=false;
 function seguir(a){quitar.forEach(f=>f());quitar=[];U=null;PIDE=null;PENDIENTES=0;
-  if(!a)return;
+  if(!a){olvidarRec();return}
   const user=usuarioDe(a);
   quitar.push(F.onSnapshot(ref('resets',a.uid),d=>{const antes=PIDE&&PIDE.status;PIDE=d.exists()?d.data():null;
     if(PIDE&&PIDE.status==='ok'&&antes!=='ok')toast('🔑 Ya podés poner tu nueva contraseña',5000);refrescar()},e=>console.error(e)));
   if(!user)return;
   quitar.push(F.onSnapshot(ref('members',user),async d=>{
     if(cambiando)return;
-    if(!d.exists()||d.data().uid!==a.uid){U={user,name:user,status:'viejo'};refrescar();return}
+    if(!d.exists()||d.data().uid!==a.uid){U={user,name:user,status:'viejo'};olvidarRec();refrescar();return}
     const antes=U&&U.status;U={user,name:d.data().name,status:d.data().status};NOMBRES[user]=U.name;
+    if(U.status!=='ok')olvidarRec();else if(antes!=='ok')pedirRec().catch(e=>console.warn(e));
     if(antes==='pend'&&U.status==='ok')toast('✅ Ya te aceptaron en PEJIS',5000);
     if(activo()){try{await traerNombres()}catch(e){console.error(e)}}
     if(soyAdmin()&&!quitar.admin){quitar.admin=1;let a1=0,a2=0;const sum=()=>{PENDIENTES=a1+a2;refrescar()};
@@ -765,6 +772,7 @@ function seguir(a){quitar.forEach(f=>f());quitar=[];U=null;PIDE=null;PENDIENTES=
     refrescar()},e=>console.error(e)));
 }
 function refrescar(){const v=parse().v;
+  if(v==='sala'||(v==='game'&&(G||SOLO)))return;
   if($('#modal').classList.contains('on'))return;
   const c=$('#cin');if(c&&c.value)return;
   render()}
@@ -834,30 +842,55 @@ SUB.cClave=f=>unaVez('clave',async()=>{const pass=new FormData(f).get('pass'),a=
 /* ---------- Me gusta y comentarios ---------- */
 const meGusta=(c,x,txt)=>{const l=x.likes||[],yo=l.includes(U.user);return `<button class="${yo?'si':''}" data-act="cLike" data-c="${c}" data-id="${esc(x.id)}" data-yo="${yo?1:0}">${ic('heart')} ${txt||'Me gusta'}${l.length?' · '+l.length:''}</button>`};
 const quienes=x=>(x.likes||[]).length?`<div class="quien">❤️ ${(x.likes).map(u=>esc(nom(u))).join(', ')}</div>`:'';
-A.cLike=d=>unaVez('like'+d.id,async()=>{await F.updateDoc(ref(d.c,d.id),{likes:d.yo==='1'?F.arrayRemove(U.user):F.arrayUnion(U.user)});const y=$('#view').scrollTop;await render();$('#view').scrollTop=y});
+A.cLike=d=>unaVez('like'+d.id,async()=>{await F.updateDoc(ref(d.c,d.id),{likes:d.yo==='1'?F.arrayRemove(U.user):F.arrayUnion(U.user)});
+  tocarRec(x=>{const o=(d.c==='media'?x.ms:d.c==='folders'?x.fs:[]).find(y=>y.id===d.id);if(o)o.likes=(o.likes||[]).filter(u=>u!==U.user).concat(d.yo==='1'?[]:[U.user])});const y=$('#view').scrollTop;await render();$('#view').scrollTop=y});
 const btnBorrar=(c,x)=>x.by===U.user||soyAdmin()?`<button class="no" data-act="cBorrar" data-c="${c}" data-id="${esc(x.id)}">${ic('trash')}</button>`:'';
-A.cBorrar=d=>ask('¿Borrar esto para todo el grupo?',()=>intentar(async()=>{await F.deleteDoc(ref(d.c,d.id));toast('Borrado');if(d.c==='media'||d.c==='folders')history.back();else render()}));
+A.cBorrar=d=>ask('¿Borrar esto para todo el grupo?',()=>intentar(async()=>{await F.deleteDoc(ref(d.c,d.id));tocarRec(x=>{x.ms=x.ms.filter(y=>!(d.c==='media'&&y.id===d.id));x.fs=x.fs.filter(y=>!(d.c==='folders'&&y.id===d.id))});toast('Borrado');if(d.c==='media'||d.c==='folders')history.back();else render()}));
 async function comentarios(key){const l=(await leer('comments','on','==',key)).sort((a,b)=>a.t-b.t);
   return `<div class="card post"><b>💬 Comentarios${l.length?' ('+l.length+')':''}</b>${l.map(c=>`<div class="com">${c.by===U.user||soyAdmin()?`<button data-act="cBorrar" data-c="comments" data-id="${esc(c.id)}">borrar</button>`:''}<span class="conf">${cara(c.by)}<span><b>${esc(nom(c.by))}:</b> ${esc(c.text)}</span></span></div>`).join('')}
   <form class="fin" data-form="cCom" data-on="${esc(key)}"><input id="cin" name="text" required maxlength="500" placeholder="Escribí un comentario…" autocomplete="off"><button>Enviar</button></form></div>`}
 SUB.cCom=f=>unaVez('com',async()=>{const text=new FormData(f).get('text').trim();if(!text)return;await nuevo('comments',{on:f.dataset.on,text});f.reset();const y=$('#view').scrollTop;await render();$('#view').scrollTop=y});
 
 /* ---------- Recuerdos: carpetas ---------- */
-R.recuerdos=vista('Recuerdos',async()=>{const[fs,ms]=await Promise.all([leer('folders'),leer('media')]);
-  fs.sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.t-a.t);
+/* se muestra al instante lo ya visto y se actualiza por detrás */
+const LLAVE='pejisRec';
+let REC=null,RECt=0,pidiendo=null,CAMBIOS=0;const COMS={};
+try{REC=JSON.parse(localStorage.getItem(LLAVE))}catch(e){}
+const guardarRec=()=>{try{localStorage.setItem(LLAVE,JSON.stringify(REC))}catch(e){}};
+const olvidarRec=()=>{REC=null;RECt=0;CAMBIOS++;pidiendo=null;for(const k in COMS)delete COMS[k];try{localStorage.removeItem(LLAVE)}catch(e){}};
+function pedirRec(){if(pidiendo)return pidiendo;const v=CAMBIOS;
+  const p=Promise.all([leer('folders'),leer('media')]).then(([fs,ms])=>{if(v!==CAMBIOS)return REC||{fs,ms};
+    const antes=JSON.stringify(REC);REC={fs,ms};RECt=Date.now();guardarRec();
+    if(antes!=='null'&&antes!==JSON.stringify(REC))repintarRec();return REC}).finally(()=>{if(pidiendo===p)pidiendo=null});
+  return pidiendo=p}
+function repintarRec(){if(!['recuerdos','carpeta','foto'].includes(parse().v)||$('#modal.on')||$('#lb.on'))return;const c=$('#cin');if(c&&c.value)return;
+  const y=$('#view').scrollTop;render().then(()=>$('#view').scrollTop=y)}
+async function datosRec(){if(!REC)return pedirRec();if(Date.now()-RECt>8000)pedirRec().catch(e=>console.warn(e));return REC}
+function tocarRec(fn){if(!REC)return;fn(REC);CAMBIOS++;pidiendo=null;guardarRec()}
+/* versión liviana de una foto para la pantalla (la descarga sigue siendo la original) */
+const liviana=(u,w)=>seguro(u).replace(/\/image\/upload\/(?=v\d)/,`/image/upload/c_limit,w_${w},h_${w},q_auto,f_auto/`);
+function comentariosLuego(key){const el=$('#coms');if(!el)return;
+  comentarios(key).then(h=>{COMS[key]=h;const c=el.isConnected&&el.querySelector('#cin');if(el.isConnected&&!(c&&c.value))el.innerHTML=h}).catch(e=>{console.error(e);if(!COMS[key])el.innerHTML=''})}
+const huecoComs=key=>`<div id="coms">${COMS[key]||'<div class="card post">💬 Cargando comentarios…</div>'}</div>`;
+
+R.recuerdos=vista('Recuerdos',async()=>{const d=await datosRec();
+  const fs=d.fs.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.t-a.t);
   return{title:'Recuerdos',right:`<button data-act="cCarpeta">${ic('add')}</button>`,body:`<div class="pad"><button class="btn" data-act="cCarpeta" style="margin-bottom:14px">${ic('add')} Nueva carpeta</button>
-  ${fs.length?fs.map(f=>{const m=nuevos(ms.filter(x=>x.folder===f.id));return `<button class="card carp" data-go="carpeta/${esc(f.id)}">${m[0]?`<img src="${esc(seguro(m[0].thumb))}" alt="">`:''}<div><b>📁 ${esc(f.title)}</b><span class="quien">${fd(f.date)}${f.place?' · 📍 '+esc(f.place):''} · ${m.length} archivo(s)<br>Creada por <b>${esc(nom(f.by))}</b></span></div></button>`}).join(''):empty('📁','Todavía no hay carpetas.<br>¡Creá la primera!')}</div>`}});
+  ${fs.length?fs.map(f=>{const m=nuevos(d.ms.filter(x=>x.folder===f.id));return `<button class="card carp" data-go="carpeta/${esc(f.id)}">${m[0]?`<img src="${esc(seguro(m[0].thumb))}" loading="lazy" decoding="async" alt="">`:''}<div><b>📁 ${esc(f.title)}</b><span class="quien">${fd(f.date)}${f.place?' · 📍 '+esc(f.place):''} · ${m.length} archivo(s)<br>Creada por <b>${esc(nom(f.by))}</b></span></div></button>`}).join(''):empty('📁','Todavía no hay carpetas.<br>¡Creá la primera!')}</div>`}});
 A.cCarpeta=()=>{if(!activo())return go('recuerdos');formu('Nueva carpeta','cCarpeta',`<label>Título<input name="title" required maxlength="80"></label><label>Lugar del recuerdo<input name="place" maxlength="80"></label><label>Fecha<input type="date" name="date" required value="${today()}"></label>`,'Crear carpeta')};
-SUB.cCarpeta=f=>unaVez('carp',async()=>{const d=Object.fromEntries(new FormData(f));const r=await nuevo('folders',{title:d.title.trim(),place:d.place.trim(),date:d.date,likes:[]});closeModal();go('carpeta/'+r.id)});
+SUB.cCarpeta=f=>unaVez('carp',async()=>{const d=Object.fromEntries(new FormData(f)),o={title:d.title.trim(),place:d.place.trim(),date:d.date,likes:[]};const r=await nuevo('folders',o);
+  tocarRec(x=>x.fs.push({...o,id:r.id,by:U.user,t:Date.now()}));closeModal();go('carpeta/'+r.id)});
 A.goMemories=()=>{closeModal();go('recuerdos')};
 
-R.carpeta=vista('Carpeta',async id=>{const f=await uno('folders',id);if(!f)return{title:'Carpeta',body:empty('🤷','Esa carpeta ya no existe.')};
-  const ms=nuevos(await leer('media','folder','==',id));
+R.carpeta=vista('Carpeta',async id=>{let d=await datosRec(),f=d.fs.find(x=>x.id===id);
+  if(!f){d=await pedirRec();f=d.fs.find(x=>x.id===id)}
+  if(!f)return{title:'Carpeta',body:empty('🤷','Esa carpeta ya no existe.')};
+  const ms=nuevos(d.ms.filter(x=>x.folder===id));
   return{title:'Carpeta',body:`<div class="pad"><div class="card post"><h3>📁 ${esc(f.title)}</h3><div class="quien">${fd(f.date)}${f.place?' · 📍 '+esc(f.place):''}</div>${firma(f)}${quienes(f)}<div class="acc">${meGusta('folders',f)}${!ms.length?btnBorrar('folders',f):''}</div></div>
   <button class="btn" data-act="cElegir">${ic('photo')} Subir fotos y videos</button><input type="file" id="cfr" data-folder="${esc(id)}" accept="image/*,video/*" multiple hidden>
   <p class="note-t">Videos hasta 100 MB, fotos hasta 10 MB.</p>
-  <div class="gal">${ms.map(m=>`<button data-go="foto/${esc(m.id)}"><img src="${esc(seguro(m.thumb))}" loading="lazy" alt="">${m.type==='video'?`<span class="pl">${ic('play')}</span>`:''}</button>`).join('')}</div>
-  ${await comentarios('folders_'+id)}</div>`}});
+  <div class="gal">${ms.map(m=>`<button data-go="foto/${esc(m.id)}"><img src="${esc(seguro(m.thumb))}" loading="lazy" decoding="async" alt="">${m.type==='video'?`<span class="pl">${ic('play')}</span>`:''}</button>`).join('')}</div>
+  ${huecoComs('folders_'+id)}</div>`,after:()=>comentariosLuego('folders_'+id)}});
 A.cElegir=()=>$('#cfr').click();
 async function subirArchivo(file,type){const f=new FormData();f.append('file',file);f.append('upload_preset',NUBE.preset);f.append('tags',TAG);
   const r=await fetch(`https://api.cloudinary.com/v1_1/${NUBE.cloud}/${type==='video'?'video':'image'}/upload`,{method:'POST',body:f});
@@ -870,21 +903,26 @@ document.addEventListener('change',async e=>{const t=e.target;if(t.id!=='cfr')re
   for(const file of files){toast(`Subiendo ${++n} de ${files.length}… no cierres la app`,600000);
     const type=file.type.startsWith('video')?'video':'photo';
     try{if(file.size>(type==='video'?100:10)*1048576)throw new Error(type==='video'?'el video pasa de 100 MB':'la foto pasa de 10 MB');
-      await nuevo('media',{folder,type,...await subirArchivo(file,type),likes:[]});ok++}catch(err){console.error(err);mal.push(motivo(err))}}
+      const o={folder,type,...await subirArchivo(file,type),likes:[]},r=await nuevo('media',o);tocarRec(x=>x.ms.push({...o,id:r.id,by:U.user,t:Date.now()}));ok++}catch(err){console.error(err);mal.push(motivo(err))}}
   if(parse().v==='carpeta')await render();
   toast(mal.length?`Subidos ${ok}. Fallaron ${mal.length}: ${mal[0]}`:`Listo ✅ ${ok} subido(s)`,mal.length?6000:2500)});
 
 let ALBUM=[],POS=0;
-R.foto=vista('Recuerdo',async id=>{const m=await uno('media',id);if(!m)return{title:'Recuerdo',body:empty('🤷','Ya no existe.')};
-  ALBUM=nuevos(await leer('media','folder','==',m.folder));POS=Math.max(0,ALBUM.findIndex(x=>x.id===id));
-  const com=await comentarios('media_'+id);
-  return{title:'Recuerdo',body:`<div class="pad"><div class="visor" id="visor">${m.type==='video'?`<video src="${esc(seguro(m.url))}" poster="${esc(seguro(m.thumb))}" controls playsinline></video><button class="full" data-act="cGrande">⛶ Agrandar</button>`:`<img src="${esc(seguro(m.url))}" data-act="cGrande" alt="">`}
+R.foto=vista('Recuerdo',async id=>{let d=await datosRec(),m=d.ms.find(x=>x.id===id);
+  if(!m){d=await pedirRec();m=d.ms.find(x=>x.id===id)}
+  if(!m)return{title:'Recuerdo',body:empty('🤷','Ya no existe.')};
+  ALBUM=nuevos(d.ms.filter(x=>x.folder===m.folder));POS=Math.max(0,ALBUM.findIndex(x=>x.id===id));
+  return{title:'Recuerdo',body:`<div class="pad"><div class="visor" id="visor">${m.type==='video'?`<video src="${esc(seguro(m.url))}" poster="${esc(seguro(m.thumb))}" preload="metadata" controls playsinline></video><button class="full" data-act="cGrande">⛶ Agrandar</button>`:`<img id="fotoG" src="${esc(liviana(m.url,1280))}" style="min-height:220px;background:center/contain no-repeat url('${esc(seguro(m.thumb))}')" data-act="cGrande" alt="">`}
   ${POS>0?'<button class="fl" style="left:8px" data-act="cPaso" data-d="-1">‹</button>':''}${POS<ALBUM.length-1?'<button class="fl" style="right:8px" data-act="cPaso" data-d="1">›</button>':''}<span class="n">${POS+1} / ${ALBUM.length}</span></div>
-  <div class="card post" style="margin-top:12px">${firma(m)}${quienes(m)}<div class="acc">${meGusta('media',m)}<a href="${esc(seguro(m.orig))}">${ic('dl')} Descargar</a>${btnBorrar('media',m)}</div></div>${com}</div>`,
-  after:()=>{const v=$('#visor');let x=null;v.addEventListener('touchstart',e=>{x=e.touches.length===1?e.touches[0].clientX:null},{passive:true});
+  <div class="card post" style="margin-top:12px">${firma(m)}${quienes(m)}<div class="acc">${meGusta('media',m)}<a href="${esc(seguro(m.orig))}">${ic('dl')} Descargar</a>${btnBorrar('media',m)}</div></div>${huecoComs('media_'+id)}</div>`,
+  after:()=>{comentariosLuego('media_'+id);
+    const g=$('#fotoG');if(g)g.onload=()=>{g.style.background='none';g.style.minHeight=''};
+    /* la anterior y la siguiente quedan listas */
+    [ALBUM[POS+1],ALBUM[POS-1]].forEach(x=>{if(x&&x.type!=='video')new Image().src=liviana(x.url,1280)});
+    const v=$('#visor');let x=null;v.addEventListener('touchstart',e=>{x=e.touches.length===1?e.touches[0].clientX:null},{passive:true});
     v.addEventListener('touchend',e=>{if(x==null)return;const dx=e.changedTouches[0].clientX-x;x=null;if(Math.abs(dx)>60)A.cPaso({d:dx<0?1:-1})},{passive:true})}}});
 A.cPaso=d=>{const m=ALBUM[POS+ +d.d];if(m)location.replace('#/foto/'+encodeURIComponent(m.id))};
-A.cGrande=()=>{CUR={eid:ALB,media:ALBUM.map(m=>({remote:true,id:m.id,type:m.type,url:seguro(m.url),orig:seguro(m.orig),name:'pejis-'+m.id}))};LB.i=POS;lbShow()};
+A.cGrande=()=>{CUR={eid:ALB,media:ALBUM.map(m=>({remote:true,id:m.id,type:m.type,url:m.type==='video'?seguro(m.url):liviana(m.url,2000),orig:seguro(m.orig),name:'pejis-'+m.id}))};LB.i=POS;lbShow()};
 
 /* ---------- Peticiones de oración ---------- */
 R.oracion=vista('Peticiones de oración',async()=>{const l=nuevos(await leer('prayers'));
@@ -962,7 +1000,7 @@ async function filasNube(cont){
   poner('re',async()=>{const[fs,ms]=await Promise.all([leer('folders'),F.getDocs(F.query(col('media'),F.orderBy('t','desc'),F.limit(1))).then(q=>q.docs.map(d=>({...d.data(),id:d.id})))]);
     const m=nuevos(ms)[0],f=(m&&fs.find(x=>x.id===m.folder))||nuevos(fs)[0];
     if(!f)return poster('re',T.re,'re','','📸','Creá la primera carpeta','','data-go="recuerdos"');
-    return poster('re',T.re,f.id,m&&m.folder===f.id?seguro(m.type==='video'?m.thumb:m.url):'','📁',f.title,fd(f.date)+(f.place?' · '+f.place:''),`data-go="carpeta/${esc(f.id)}"`)});
+    return poster('re',T.re,f.id,m&&m.folder===f.id?m.type==='video'?seguro(m.thumb):liviana(m.url,800):'','📁',f.title,fd(f.date)+(f.place?' · '+f.place:''),`data-go="carpeta/${esc(f.id)}"`)});
   poner('or',async()=>{const p=nuevos(await leer('prayers'))[0];
     return p?poster('or',T.or,p.id,seguro(p.photo),'🙏',p.text,(p.answered?'✅ Respondida · ':'')+'Pide '+nom(p.by),`data-go="peticion/${esc(p.id)}"`):poster('or',T.or,'or','','🙏','Compartí una petición','','data-act="cPeticion"')});
   poner('no',async()=>{const n=nuevos(await leer('notes','shared','==',true))[0];
@@ -1012,6 +1050,151 @@ R.members=async()=>{const o=await antes.members();if(!activo())return o;
   try{const l=(await traerNombres()).filter(m=>m.status==='ok');
     o.body=`<div class="pad" style="padding-bottom:0"><div class="card post"><b>Con usuario en la app (${l.length})</b>${l.map(m=>`<button class="com conf" style="width:100%;text-align:left" data-go="pejis/${esc(m.id)}">${cara(m.id,40)}<span>${esc(nom(m.id))}${m.id===ADMIN?' 👑':''}</span></button>`).join('')}</div></div>`+o.body}catch(e){console.error(e)}
   return o};
+
+
+/* ================= Juegos en vivo, memoria y récords ================= */
+const css2=document.createElement('style');css2.textContent=`
+.fotos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0}
+.foto{position:relative;aspect-ratio:1;border-radius:12px;background:#fff;border:3px solid transparent;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:36px}
+.foto img,.carta img{width:100%;height:100%;object-fit:cover}
+.foto.mia{border-color:var(--g2);background:var(--g4)}.foto.otra{border-color:#e08a00;opacity:.55}
+.foto .q{position:absolute;left:0;right:0;bottom:0;background:#000a;color:#fff;font-size:11px;font-weight:700;line-height:1.5}
+.foto .bo{position:absolute;right:0;top:0;background:#000a;color:#fff;font-size:12px;width:22px;height:22px;border-radius:0 0 0 10px;display:flex;align-items:center;justify-content:center}
+.carta{aspect-ratio:4/5;border-radius:12px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:36px;background:#fff;border:2px solid var(--g3)}
+.carta.tapa{background:linear-gradient(135deg,var(--g3),var(--g1));color:#fff;font-size:28px}
+.carta.hecha{background:#d6f5d6;opacity:.8}
+.marca{display:flex;justify-content:space-between;gap:8px;margin-bottom:10px}.marca div{flex:1;background:#fff;border-radius:12px;padding:8px;text-align:center;font-weight:700;font-size:14px;border:2px solid transparent}.marca div.on{border-color:var(--g2);background:var(--g4)}
+.punto{width:10px;height:10px;border-radius:50%;background:#2ecc4a;flex:none}
+#invita{position:fixed;z-index:95;left:8px;right:8px;bottom:90px;max-width:504px;margin:0 auto;background:#fff;border:3px solid var(--g2);border-radius:18px;padding:14px;box-shadow:0 8px 28px #0006;text-align:center}`;
+document.head.appendChild(css2);
+
+const DEF=['🦫','✝️','📖','🕊️','🐑','🌈','🐟','🍞','⛺','🎸','⚽','🍕','🦁','⭐'];
+let SUBIDAS=[],EN={},MN=6,SOLO=null,SALA=null,subs=[],tics=[];
+const limpiarJuego=()=>{subs.forEach(f=>f());subs=[];tics.forEach(clearInterval);tics=[];SOLO=null;SALA=null};
+ALSALIR=limpiarJuego;
+const claves=()=>[...SUBIDAS.map(x=>'u'+x.id),...DEF.map((_,i)=>'d'+i)];
+const dibujo=k=>{if(String(k)[0]==='d')return DEF[+String(k).slice(1)]||'❓';const x=SUBIDAS.find(s=>'u'+s.id===k);return x?`<img src="${esc(seguro(x.url))}" alt="">`:'🖼️'};
+const tiempo=ms=>{const s=ms/1000;return `${Math.floor(s/60)}:${(s%60).toFixed(1).padStart(4,'0')}`};
+const chipsN=act=>`<div style="font-weight:700;margin:4px 0">¿Cuántas imágenes?</div><div class="chips" style="padding:4px 0">${[6,8,10].map(n=>`<button class="chip ${MN===n?'on':''}" data-act="${act}" data-n="${n}">${n} (${n*2} cartas)</button>`).join('')}</div>`;
+const subirBtn=()=>activo()?`<label class="btn ghost" style="cursor:pointer">📷 Subir una imagen<input type="file" accept="image/*" data-mimg="1" hidden></label>`:'<p class="note-t">Entrá con tu usuario para subir imágenes y jugar con tus amigos.</p>';
+function oirImagenes(pintar){if(!activo())return pintar();
+  subs.push(F.onSnapshot(col('memimg'),s=>{SUBIDAS=nuevos(s.docs.map(d=>({...d.data(),id:d.id})));pintar()},e=>{console.error(e);toast(motivo(e),4000);pintar()}))}
+document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset||!t.dataset.mimg||!t.files[0])return;const file=t.files[0];t.value='';
+  await intentar(async()=>{toast('Subiendo la imagen…',60000);const chica=await imgBlob(file,600,.82);
+    const r=await subirArchivo(new File([chica],'memoria.jpg',{type:'image/jpeg'}),'photo');await nuevo('memimg',{url:r.thumb});toast('Imagen lista ✅')})});
+A.mBorrar=d=>ask('¿Borrar esta imagen para todos?',()=>intentar(()=>F.deleteDoc(ref('memimg',d.id))));
+const casillas=(estado,act)=>`<div class="fotos">${claves().map(k=>{const q=estado(k),u=k[0]==='u'&&SUBIDAS.find(s=>'u'+s.id===k);
+  return `<div class="foto ${q?q[0]:''}" role="button" data-act="${act}" data-k="${esc(k)}">${dibujo(k)}${q&&q[1]?`<span class="q">${esc(q[1])}</span>`:''}${u&&!q&&(u.by===U.user||soyAdmin())?`<span class="bo" data-act="mBorrar" data-id="${esc(u.id)}">✕</span>`:''}</div>`}).join('')}</div>`;
+
+/* ---- menú de la memoria ---- */
+const enLinea=()=>Object.keys(EN).filter(u=>u!==U.user&&Date.now()-EN[u]<75000);
+function menuMemoria(mias){const v=$('#mm');if(!v)return;const l=activo()?enLinea():[];
+  v.innerHTML=`${chipsN('mCuantas')}
+  <button class="btn" data-act="mSolo">🧠 Jugar solo</button>
+  ${activo()?`<div class="sec"><h3>En línea ahora</h3></div>${mias.map(r=>`<button class="aviso" data-go="sala/${esc(r.id)}">▶ Volver a tu partida con ${esc(nom(r.host===U.user?r.guest:r.host))}</button>`).join('')}
+  ${l.length?`<div class="card list">${l.map(u=>`<div class="it"><span class="punto"></span>${cara(u,40)}<div class="m"><b>${esc(nom(u))}</b></div><button class="btn sm" data-act="mInvitar" data-u="${esc(u)}">Invitar</button></div>`).join('')}</div>`:'<p class="note-t">No hay nadie más conectado. Pediles que abran PEJIS y aparecen aquí.</p>'}`:'<p class="note-t">Entrá con tu usuario para jugar en vivo con tus amigos.</p>'}`}
+async function vistaMemoria(){limpiarJuego();let mias=[];
+  return{title:'Memoria Pejis',body:'<div class="pad" id="mm"></div>',after:()=>{const p=()=>menuMemoria(mias);p();
+    if(!activo())return;
+    subs.push(F.onSnapshot(col('presence'),s=>{EN={};s.docs.forEach(d=>EN[d.id]=d.data().t);p()},e=>{console.error(e);toast(motivo(e),4000)}));
+    tics.push(setInterval(p,15000));traerNombres().then(p).catch(console.error);
+    Promise.all(['host','guest'].map(c=>leer('rooms',c,'==',U.user))).then(r=>{mias=r.flat().filter(x=>['pick','play'].includes(x.status)&&Date.now()-x.t<36e5);p()}).catch(console.error)}}}
+A.mCuantas=d=>{MN=+d.n;render()};
+A.mInvitar=d=>unaVez('invitar',async()=>{const r=await nuevo('rooms',{host:U.user,guest:d.u,status:'invite',pairs:MN,picks:{},cards:[],found:{},open:[],turn:U.user});go('sala/'+r.id)});
+
+/* ---- jugar solo ---- */
+A.mSolo=()=>go('game/solo');
+function pintarSolo(){const v=$('#mm');if(!v||!SOLO)return;const s=SOLO;
+  if(!s.cards){v.innerHTML=`${chipsN('mSoloN')}<p style="margin:6px 0">Elegí <b>${MN}</b> imágenes (${s.sel.length}/${MN})</p>${subirBtn()}
+    ${casillas(k=>s.sel.includes(k)?['mia','✔']:null,'mElige')}
+    <button class="btn ghost" data-act="mAzar">🎲 Completar al azar</button><div style="height:10px"></div><button class="btn" data-act="mEmpezar" ${s.sel.length===MN?'':'style="opacity:.5"'}>Empezar ▶</button>`;return}
+  const win=Object.keys(s.found).length===s.cards.length;
+  v.innerHTML=`<div class="qh" style="margin-bottom:10px"><span>Movimientos: ${s.moves}</span><span id="crono">⏱ ${tiempo((s.fin||Date.now())-s.t0)}</span></div>
+  <div class="mem">${s.cards.map((k,i)=>carta(k,i,s.found[i]!=null,s.open.includes(i),'mVoltea')).join('')}</div>
+  ${win?`<div class="big-s"><div class="e">🎉</div><h2>¡Lo lograste!</h2><p style="color:var(--mu)">${tiempo(s.fin-s.t0)} · ${s.moves} movimientos</p><button class="btn" data-act="mOtra">Jugar otra vez</button></div>`:''}`}
+const carta=(k,i,hecha,abierta,act)=>`<div class="carta ${hecha?'hecha':abierta?'':'tapa'}" role="button" data-act="${act}" data-i="${i}">${hecha||abierta?dibujo(k):'✝'}</div>`;
+A.mSoloN=d=>{MN=+d.n;SOLO.sel=SOLO.sel.slice(0,MN);pintarSolo()};
+A.mElige=d=>{const s=SOLO,i=s.sel.indexOf(d.k);if(i>=0)s.sel.splice(i,1);else if(s.sel.length<MN)s.sel.push(d.k);else return toast(`Ya elegiste ${MN}`);pintarSolo()};
+A.mAzar=()=>{const s=SOLO;s.sel=s.sel.concat(shuffle(claves().filter(k=>!s.sel.includes(k))).slice(0,MN-s.sel.length));pintarSolo()};
+A.mEmpezar=()=>{const s=SOLO;if(s.sel.length!==MN)return toast(`Faltan ${MN-s.sel.length} imágenes`);
+  Object.assign(s,{cards:shuffle([...s.sel,...s.sel]),found:{},open:[],moves:0,t0:Date.now(),fin:0});pintarSolo();
+  tics.push(setInterval(()=>{const c=$('#crono');if(c&&SOLO&&!SOLO.fin)c.textContent='⏱ '+tiempo(Date.now()-SOLO.t0)},200))};
+A.mVoltea=d=>{const s=SOLO,i=+d.i;if(s.open.length>1||s.open.includes(i)||s.found[i]!=null)return;s.open.push(i);
+  if(s.open.length===2){s.moves++;const[a,b]=s.open;if(s.cards[a]===s.cards[b]){s.found[a]=s.found[b]=1;s.open=[];if(Object.keys(s.found).length===s.cards.length)s.fin=Date.now()}
+    else setTimeout(()=>{if(SOLO!==s)return;s.open=[];pintarSolo()},900)}
+  pintarSolo()};
+A.mOtra=()=>render();
+
+/* ---- partida en vivo ---- */
+const refSala=()=>ref('rooms',SALA.id);
+const cambiar=fn=>F.runTransaction(fdb,async tx=>{const r=refSala(),s=await tx.get(r);if(!s.exists())return;const c=fn(s.data());if(c)tx.update(r,c)});
+function pintarSala(){const v=$('#mm');if(!v||!SALA)return;const r=SALA.data;if(!r){v.innerHTML=empty('⏳','Abriendo la partida…');return}
+  const yo=U.user,otro=r.host===yo?r.guest:r.host,fin=`<button class="btn ghost" data-go="game/memory">Volver a la memoria</button>`;
+  if(r.status==='no'){v.innerHTML=empty('👋','La partida se cerró.')+fin;return}
+  if(r.status==='invite'){v.innerHTML=empty('📨',`Esperando que <b>${esc(nom(otro))}</b> acepte…`)+'<button class="btn red" data-act="mSalir">Cancelar</button>';return}
+  const salir='<div style="margin-top:14px"><button class="btn red sm" data-act="mSalir">Salir de la partida</button></div>';
+  if(r.status==='pick'){const tope=r.pairs/2,n=u=>Object.values(r.picks).filter(x=>x===u).length;
+    v.innerHTML=`<div class="marca"><div class="on">Vos ${n(yo)}/${tope}</div><div>${esc(nom(otro))} ${n(otro)}/${tope}</div></div><p class="note-t">El primero que toca una imagen se la queda.</p>${subirBtn()}
+    ${casillas(k=>r.picks[k]?(r.picks[k]===yo?['mia','Tuya']:['otra',nom(r.picks[k])]):null,'mTomar')}${salir}`;return}
+  const pts=u=>Object.values(r.found).filter(x=>x===u).length/2,win=r.cards.length&&Object.keys(r.found).length===r.cards.length;
+  v.innerHTML=`<div class="marca"><div class="${!win&&r.turn===yo?'on':''}">Vos: ${pts(yo)}</div><div class="${!win&&r.turn===otro?'on':''}">${esc(nom(otro))}: ${pts(otro)}</div></div>
+  <p style="text-align:center;font-weight:700;margin:0 0 10px">${win?'':r.turn===yo?'👉 Tu turno':'Turno de '+esc(nom(otro))}</p>
+  <div class="mem">${r.cards.map((k,i)=>carta(k,i,!!r.found[i],r.open.includes(i),'mCarta')).join('')}</div>
+  ${win?`<div class="big-s"><div class="e">${pts(yo)>pts(otro)?'🏆':pts(yo)<pts(otro)?'👏':'🤝'}</div><h2>${pts(yo)>pts(otro)?'¡Ganaste!':pts(yo)<pts(otro)?'Ganó '+esc(nom(otro)):'¡Empate!'}</h2></div>${fin}`:salir}`}
+A.mTomar=d=>unaVez('tomar',async()=>{let tarde='';await cambiar(r=>{tarde='';if(r.status!=='pick')return;const picks={...r.picks},k=d.k;
+    if(picks[k]&&picks[k]!==U.user){tarde=picks[k];return}
+    if(picks[k])delete picks[k];else{if(Object.values(picks).filter(x=>x===U.user).length>=r.pairs/2)return;picks[k]=U.user}
+    const l=Object.keys(picks);return l.length===r.pairs?{picks,status:'play',cards:shuffle([...l,...l]),found:{},open:[],turn:r.host}:{picks}});
+  if(tarde)toast(`Esa ya la eligió ${nom(tarde)}`)});
+A.mCarta=d=>unaVez('carta',async()=>{const i=+d.i;await cambiar(r=>{if(r.status!=='play'||r.turn!==U.user||r.open.length>1||r.open.includes(i)||r.found[i])return;
+  const open=[...r.open,i];if(open.length===2&&r.cards[open[0]]===r.cards[open[1]])return{open:[],found:{...r.found,[open[0]]:U.user,[open[1]]:U.user}};return{open}})});
+/* si las dos cartas no coinciden, se tapan y pasa el turno */
+function revisarFallo(){const r=SALA&&SALA.data;if(!r||r.status!=='play'||r.open.length!==2||SALA.espera)return;const s=SALA,par=r.open.join();
+  s.espera=setTimeout(()=>{s.espera=0;if(SALA!==s)return;cambiar(x=>x.open.join()===par?{open:[],turn:x.turn===x.host?x.guest:x.host}:null).catch(console.error)},r.turn===U.user?1200:4000)}
+A.mSalir=()=>ask('¿Cerrar esta partida?',()=>intentar(async()=>{await F.updateDoc(refSala(),{status:'no'});go('game/memory')}),'Salir');
+R.sala=vista('Partida en vivo',async id=>{limpiarJuego();
+  return{title:'Memoria en vivo',body:'<div class="pad" id="mm"></div>',after:()=>{SALA={id,data:null};traerNombres().then(pintarSala).catch(console.error);
+    oirImagenes(pintarSala);
+    subs.push(F.onSnapshot(refSala(),d=>{if(!SALA)return;const antes=SALA.data;SALA.data=d.exists()?d.data():{status:'no'};
+      if(antes&&antes.open.join()!==SALA.data.open.join()){clearTimeout(SALA.espera);SALA.espera=0}
+      pintarSala();revisarFallo()},e=>{console.error(e);toast(motivo(e),4000)}))}}});
+
+/* ---- quién está conectado e invitaciones ---- */
+let oyendo=null,quitaInv=null,aviso=null;
+const cerrarAviso=()=>{const x=$('#invita');if(x)x.remove();aviso=null};
+function latido(){if(!activo()||document.hidden)return;F.setDoc(ref('presence',U.user),{t:Date.now()}).catch(e=>console.warn(e))}
+function vigilar(){const u=activo()?U.user:null;if(u===oyendo)return;
+  if(quitaInv)quitaInv();quitaInv=null;oyendo=u;cerrarAviso();if(!u)return;latido();
+  quitaInv=F.onSnapshot(F.query(col('rooms'),F.where('guest','==',u)),s=>{
+    const r=nuevos(s.docs.map(d=>({...d.data(),id:d.id}))).find(x=>x.status==='invite'&&Date.now()-x.t<300000);
+    if(!r)return cerrarAviso();if(aviso===r.id)return;cerrarAviso();aviso=r.id;
+    const b=document.createElement('div');b.id='invita';
+    b.innerHTML=`<b>🃏 ${esc(nom(r.host))} te invita a jugar Memoria</b><div style="font-size:13px;color:var(--mu);margin:4px 0 10px">${+r.pairs} imágenes</div><div class="row"><button class="btn ghost" data-act="mResp" data-id="${esc(r.id)}" data-s="no">Rechazar</button><button class="btn" data-act="mResp" data-id="${esc(r.id)}" data-s="pick">Aceptar</button></div>`;
+    document.body.appendChild(b)},e=>console.warn(e))}
+A.mResp=d=>intentar(async()=>{cerrarAviso();await F.updateDoc(ref('rooms',d.id),{status:d.s});if(d.s==='pick')go('sala/'+d.id)});
+setInterval(vigilar,1500);setInterval(latido,30000);
+document.addEventListener('visibilitychange',()=>{if(!activo())return;if(document.hidden)F.deleteDoc(ref('presence',U.user)).catch(()=>{});else latido()});
+
+/* ---- récords de la trivia ---- */
+const mejor=(a,b)=>a.score>b.score||(a.score===b.score&&a.ms<b.ms);
+ALFIN=async g=>{const nota=t=>{const x=$('#rec');if(x)x.textContent=t};
+  if(!activo())return nota('Entrá con tu usuario para guardar tu récord.');
+  const level=g.kind.slice(5),r=ref('records',level+'_'+U.user),nuevoR={by:U.user,level,score:g.s,ms:Math.round(g.ms),t:Date.now()};
+  try{const d=await F.getDoc(r);if(d.exists()&&!mejor(nuevoR,d.data()))return nota(`Tu récord sigue siendo ${d.data().score}/10 en ${tiempo(d.data().ms)}`);
+    await F.setDoc(r,nuevoR);nota('🏅 ¡Nuevo récord personal guardado!')}catch(e){console.error(e);nota('No pude guardar el récord: '+motivo(e))}};
+let NIV='1';
+A.mNivel=d=>{NIV=d.n;render()};
+const vistaRecords=vista('Récords de juego',async()=>{await traerNombres();const l=(await leer('records','level','==',NIV)).sort((a,b)=>b.score-a.score||a.ms-b.ms);
+  return{title:'Récords de juego',body:`<div class="pad"><div class="chips" style="padding:0 0 10px">${['1','2','3'].map(n=>`<button class="chip ${NIV===n?'on':''}" data-act="mNivel" data-n="${n}">Nivel ${n}</button>`).join('')}</div>
+  ${l.length?`<div class="card list">${l.map((r,i)=>`<div class="it"><b style="width:30px;text-align:center">${['🥇','🥈','🥉'][i]||i+1}</b>${cara(r.by,40)}<div class="m"><b>${esc(nom(r.by))}</b><small>${+r.score}/10 correctas</small></div><b style="color:var(--g2)">⏱ ${tiempo(r.ms)}</b></div>`).join('')}</div>`:empty('🏆','Todavía no hay récords en este nivel.')}
+  <p class="note-t">Gana quien acierta más; si empatan, quien tardó menos.</p></div>`}});
+
+const juegoBase=R.game;
+R.game=async id=>{
+  if(id==='memory')return vistaMemoria();
+  if(id==='solo'){limpiarJuego();return{title:'Memoria · Solo',body:'<div class="pad" id="mm"></div>',after:()=>{SOLO={sel:[]};oirImagenes(pintarSolo)}}}
+  if(id==='records'){limpiarJuego();return vistaRecords()}
+  return juegoBase(id)};
 
 /* ---------- Arranque ---------- */
 const primero=()=>{if(db)render();else setTimeout(primero,200)};
