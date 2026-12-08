@@ -277,7 +277,7 @@ const b2d=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f
 const NAVS=[['home','Inicio','home'],['events','Eventos','cal'],['+'],['games','Juegos','game'],['perfil','Perfil','person']];
 const parse=()=>{const h=location.hash.replace(/^#\/?/,'').split('/');return{v:h[0]||'home',id:h[1]||null}};
 const go=p=>{location.hash='#/'+p};
-let urls=[],TURNO=0,RUTA='';
+let urls=[],TURNO=0,RUTA='',SOYJEFE=()=>false;
 async function render(){
   const mio=++TURNO,{v,id}=parse();closeDrawer();G=null;
   const otra=RUTA!==location.hash;RUTA=location.hash;
@@ -304,19 +304,22 @@ function ask(msg,fn,label='Eliminar'){PEND=fn;sheet('¿Seguro?',`<p style="margi
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const me=()=>byId(S.members,S.set.me);
 const VERSES=[['Porque donde están dos o tres congregados en mi nombre, allí estoy yo en medio de ellos.','Mateo 18:20'],['En todo tiempo ama el amigo, y es como un hermano en tiempo de angustia.','Proverbios 17:17'],['Mejores son dos que uno; porque tienen mejor paga de su trabajo.','Eclesiastés 4:9'],['Hierro con hierro se aguza; y así el hombre aguza el rostro de su amigo.','Proverbios 27:17'],['Mirad cuán bueno y cuán delicioso es habitar los hermanos juntos en armonía.','Salmo 133:1']];
+function fraseDeHoy(){try{const c=JSON.parse(localStorage.getItem('pejisFrases'));if(c&&c.frases&&c.frases.length)return c.frases[c.fija]||c.frases[dayN()%c.frases.length]}catch(e){}
+  const v=VERSES[dayN()%VERSES.length];return{t:v[0],r:v[1]}}
 const dayN=()=>Math.floor((Date.now()-new Date(new Date().getFullYear(),0,0))/864e5);
 
 /* ================= Vistas ================= */
 const R={};
 R.home=async()=>{
-  const v=VERSES[dayN()%VERSES.length];
+  const v=fraseDeHoy();
   const evs=S.events.slice().sort((a,b)=>(b.start||'').localeCompare(a.start||'')||b.created-a.created);
   const e=evs[0];
   return{top:`<button data-act="menu">${ic('menu')}</button><div class="t"><span class="logo">PEJIS</span></div><button data-act="bell">${ic('bell')}</button>`,
   body:`<div class="pad">
-  <div class="card"><div class="hello"><div class="cr">✝</div><div><h2>¡Hola, Pejis!</h2><p>Que Dios bendiga nuestro grupo.</p></div></div><div class="verse">“${esc(v[0])}”<b>— ${esc(v[1])}</b></div></div>
+  <div class="card"><div class="hello"><div class="cr">✝</div><div><h2>¡Hola, Pejis!</h2><p>Que Dios bendiga nuestro grupo.</p></div></div><div class="verse">“${esc(v.t)}”${v.r?`<b>— ${esc(v.r)}</b>`:''}</div></div>
   <div id="filas"></div>
   <button class="btn" data-go="oracion" style="margin-top:12px">🙏 Peticiones de oración</button>
+  <button class="btn ghost" data-go="libro" style="margin-top:10px">📚 Libro del mes</button>
   <div class="grid6">
    <button class="tile" data-go="events">${ic('cal')}Eventos</button>
    <button class="tile" data-go="notes">${ic('note')}Mi Bloc</button>
@@ -347,7 +350,7 @@ R.member=async id=>{
 R.events=async()=>{
   const evs=S.events.slice().sort((a,b)=>(b.start||'').localeCompare(a.start||'')||b.created-a.created);
   return{title:'Eventos',right:`<button data-act="newEvent">${ic('add')}</button>`,
-  body:`<div class="pad">${evs.length?evs.map(e=>`<div style="margin-bottom:12px">${evCard(e)}${e.place?`<div class="meta" style="padding:6px 6px 0">${ic('place')}${esc(e.place)}</div>`:''}</div>`).join(''):empty('📅','Aquí vivirán los recuerdos del grupo.<br>Crea el primer evento.')}<button class="btn" data-act="newEvent">${ic('add')} Nuevo evento</button></div>`}};
+  body:`<div class="pad"><button class="ncard" data-act="pejiseada" style="min-height:110px;background:linear-gradient(135deg,#ff6a00,#b3123c)"><h3>🔥 ¿Cuándo una Pejiseada?</h3><span>Tocá aquí y armá el junte: churrasco y más</span></button>${evs.length?evs.map(e=>`<div style="margin-bottom:12px">${evCard(e)}${e.place?`<div class="meta" style="padding:6px 6px 0">${ic('place')}${esc(e.place)}</div>`:''}</div>`).join(''):empty('📅','Aquí vivirán los recuerdos del grupo.<br>Crea el primer evento.')}<button class="btn" data-act="newEvent">${ic('add')} Nuevo evento</button></div>`}};
 
 R.event=async id=>{
   const e=byId(S.events,id);if(!e)return{title:'Evento',body:empty('🤷','No encontré ese evento.')};
@@ -360,6 +363,7 @@ R.event=async id=>{
    ${e.desc?`<p>${esc(e.desc)}</p>`:''}
    <div class="stats"><div class="stat"><b>${e.nP||0}</b>Fotos</div><div class="stat"><b>${e.nV||0}</b>Videos</div><div class="stat"><b>${att.length}</b>Asistentes</div></div>
    ${att.length?`<div class="att">${att.map(m=>av(m,40)).join('')}</div>`:''}
+   ${/pejiseada/i.test(e.title)?`<a class="btn" style="text-decoration:none;margin-top:10px" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('🔥 '+e.title+'\n📅 '+fr(e.start,e.end)+(e.place?'\n📍 '+e.place:'')+(e.desc?'\n\n'+e.desc:''))}">📲 Avisar por WhatsApp</a>`:''}
    <div class="row" style="margin-top:12px"><button class="btn sm" data-act="pickPhotos">${ic('photo')} Fotos</button><button class="btn sm" data-act="pickVideos">${ic('video')} Videos</button></div>
    <input type="file" id="fp" accept="image/*" multiple hidden><input type="file" id="fv" accept="video/*" multiple hidden>
   </div>
@@ -384,19 +388,26 @@ R.games=async()=>({title:'Juegos y Trivias',body:`<div class="pad">
   <button class="btn ghost" data-go="game/records">🏆 Récords de juego</button>
   <p class="note-t">Las preguntas de Trivia Pejis salen de los datos de los miembros y de las que tú agregues.</p></div>`});
 
-const CATS=[['comidas','🍔','Comidas'],['restaurantes','🍽️','Restaurantes'],['mercados','🛒','Mercados'],['parques','🌳','Parques'],['cines','🎬','Cines'],['circos','🎪','Circos'],['tiendas','🛍️','Tiendas'],['gasolineras','⛽','Gasolineras'],['farmacias','💊','Farmacias'],['hoteles','🛏️','Hoteles'],['gimnasios','🏋️','Gimnasios'],['eventos','🌟','Eventos'],['piscinas','🏖️','Piscinas y balnearios'],['iglesias','⛪','Iglesias'],['otros','🔎','Otros']];
+const CATS=[['comidas','🍔','Comida'],['parques','🌳','Parques'],['iglesias','⛪','Iglesias']];
+const OTROS=['otros','📌','Otros'];
+const cats=()=>[...CATS,...(S.set.cats||[])];
+const catDe=p=>{const c=p.cat==='restaurantes'?'comidas':p.cat;return cats().some(x=>x[0]===c)?c:'otros'};
+const catInfo=id=>cats().find(c=>c[0]===id)||OTROS;
 const VERDES=[['#2ea94a','#157f2c'],['#157f2c','#0a5a1c'],['#43b05c','#1d6b30'],['#1f9d6b','#0b5d45'],['#6aa83a','#35691b']];
-const catDe=p=>CATS.some(c=>c[0]===p.cat)?p.cat:'otros';
-const listaLugares=l=>`<div class="card list">${l.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(p=>`<button class="it" data-act="openPlace" data-id="${p.id}">${p.photo?`<img src="${p.photo}" style="width:54px;height:54px;border-radius:12px;object-fit:cover" alt="">`:`<span style="width:54px;height:54px;border-radius:12px;background:var(--g4);display:flex;align-items:center;justify-content:center;font-size:26px">${CATS.find(c=>c[0]===catDe(p))[1]}</span>`}<div class="m"><b>${esc(p.name)}</b><small>${p.date?fdn(p.date):''}${p.note?' · '+esc(p.note.slice(0,40)):''}</small></div><span class="ch">›</span></button>`).join('')}</div>`;
-R.places=async id=>{const cat=CATS.find(c=>c[0]===id);
+const listaLugares=l=>`<div class="card list">${l.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(p=>`<button class="it" data-act="openPlace" data-id="${p.id}">${p.photo?`<img src="${p.photo}" style="width:54px;height:54px;border-radius:12px;object-fit:cover" alt="">`:`<span style="width:54px;height:54px;border-radius:12px;background:var(--g4);display:flex;align-items:center;justify-content:center;font-size:26px">${esc(catInfo(catDe(p))[1])}</span>`}<div class="m"><b>${esc(p.name)}</b><small>${p.date?fdn(p.date):''}${p.note?' · '+esc(p.note.slice(0,40)):''}</small></div><span class="ch">›</span></button>`).join('')}</div>`;
+async function nuevaCat(nombre,emoji){nombre=nombre.trim();const ya=cats().find(c=>c[2].toLowerCase()===nombre.toLowerCase());if(ya)return ya[0];
+  const c=['c'+uid(),[...(emoji||'').trim()].slice(0,2).join('')||'📌',nombre];await setKV('cats',[...(S.set.cats||[]),c]);return c[0]}
+R.places=async id=>{const cat=cats().find(c=>c[0]===id)||(id==='otros'?OTROS:null);
   const boton=`<div style="margin-top:14px"><button class="btn" data-act="newPlace" data-cat="${cat?cat[0]:''}">${ic('add')} Añadir lugar</button></div>`;
   const right=`<button data-act="newPlace" data-cat="${cat?cat[0]:''}">${ic('add')}</button>`;
-  if(cat){const l=S.places.filter(p=>catDe(p)===cat[0]);
-    return{title:cat[2],right,body:`<div class="pad">${l.length?listaLugares(l):empty(cat[1],'Todavía no hay lugares aquí.')}${boton}</div>`}}
+  if(cat){const l=S.places.filter(p=>catDe(p)===cat[0]),propia=(S.set.cats||[]).some(c=>c[0]===cat[0]);
+    return{title:cat[2],right,body:`<div class="pad">${l.length?listaLugares(l):empty(esc(cat[1]),'Todavía no hay lugares aquí.')}${boton}${propia?`<div style="margin-top:10px"><button class="btn red" data-act="delCat" data-id="${esc(cat[0])}">Borrar esta categoría</button></div>`:''}</div>`}}
+  const ver=cats().concat(S.places.some(p=>catDe(p)==='otros')?[OTROS]:[]);
   return{title:'Lugares',right,body:`<div class="pad"><input class="busca" id="buscaLugar" type="search" placeholder="🔍 Buscar lugares…" autocomplete="off"><div id="halla"></div>
-  <div class="cats">${CATS.map((c,i)=>{const n=S.places.filter(p=>catDe(p)===c[0]).length,v=VERDES[i%VERDES.length];return `<button class="cat" data-go="places/${c[0]}" style="background:linear-gradient(160deg,${v[0]},${v[1]})">${n?`<span class="c">${n}</span>`:''}<span class="e">${c[1]}</span><span class="l">${c[2]}<i>›</i></span></button>`}).join('')}</div>${boton}</div>`,
+  <div class="cats">${ver.map((c,i)=>{const n=S.places.filter(p=>catDe(p)===c[0]).length,v=VERDES[i%VERDES.length];return `<button class="cat" data-go="places/${esc(c[0])}" style="background:linear-gradient(160deg,${v[0]},${v[1]})">${n?`<span class="c">${n}</span>`:''}<span class="e">${esc(c[1])}</span><span class="l">${esc(c[2])}<i>›</i></span></button>`}).join('')}
+  <button class="cat" data-act="newCat" style="background:#fff;color:var(--g2);border:2px dashed var(--g3)"><span class="e">➕</span><span class="l" style="background:var(--g4)">Nueva categoría</span></button></div>${boton}</div>`,
   after:()=>{const q=$('#buscaLugar'),limpio=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-    q.oninput=()=>{const t=limpio(q.value.trim()),l=t?S.places.filter(p=>limpio(p.name+' '+p.note+' '+CATS.find(c=>c[0]===catDe(p))[2]).includes(t)):[];
+    q.oninput=()=>{const t=limpio(q.value.trim()),l=t?S.places.filter(p=>limpio(p.name+' '+p.note+' '+catInfo(catDe(p))[2]).includes(t)):[];
       $('.cats').style.display=t?'none':'';$('#halla').innerHTML=t?(l.length?listaLugares(l):empty('🔎','No encontré nada.')):''}}}};
 
 R.stats=async()=>{
@@ -412,7 +423,6 @@ R.perfil=async()=>{const m=me();if(m)return R.member(m.id);
   return{title:'Perfil',body:`<div class="pad"><div class="card" style="padding:20px;text-align:center"><div style="font-size:44px">👋</div><h3 style="margin:6px 0">¿Quién eres?</h3><p style="color:var(--mu);margin:0 0 12px">Elige tu nombre para que tus notas salgan a tu nombre.</p>${S.members.length?S.members.map(m=>`<button class="opt" data-act="setMe" data-id="${m.id}">${av(m,40)}${esc(m.name)}</button>`).join(''):`<button class="btn" data-act="newMember">${ic('add')} Añadir el primer Peji</button>`}</div></div>`}};
 
 R.config=async()=>({title:'Configuración',body:`<div class="pad">
-  <div class="card" style="padding:16px"><b>Yo soy</b><form><select id="meSel" style="width:100%;margin-top:8px;padding:11px;border:1.5px solid #cfe2cf;border-radius:12px"><option value="">— Elegir —</option>${S.members.map(m=>`<option value="${m.id}" ${S.set.me===m.id?'selected':''}>${esc(m.name)}</option>`).join('')}</select></form></div>
   <div class="card" style="padding:16px;margin-top:12px"><b>Respaldo</b><p style="color:var(--mu);font-size:13.5px;line-height:1.4;margin:6px 0 12px">Los datos se guardan en este navegador. Descarga un respaldo de vez en cuando para no perder nada (incluye miembros, eventos, fotos, notas y lugares; <b>los videos no van en el respaldo</b>).</p>
    <button class="btn" data-act="exportData">${ic('dl')} Descargar respaldo</button><div style="height:10px"></div><button class="btn ghost" data-act="importData">${ic('cloud')} Restaurar respaldo</button></div>
   <div class="card" style="padding:16px;margin-top:12px"><b>Zona de peligro</b><p style="color:var(--mu);font-size:13.5px;margin:6px 0 12px">Borra todo lo guardado en este dispositivo.</p><button class="btn red" data-act="wipe">${ic('trash')} Borrar todo</button></div>
@@ -420,8 +430,9 @@ R.config=async()=>({title:'Configuración',body:`<div class="pad">
 
 /* ================= Menú lateral ================= */
 function drawer(){const m=me();
-  const it=[['home','Inicio','home'],['members','Miembros','group'],['events','Eventos','cal'],['recuerdos','Recuerdos','photo'],['notes','Mi Bloc','note'],['oracion','Oración','heart'],['games','Juegos','game'],['places','Lugares','place'],['stats','Estadísticas','chart'],['config','Configuración','gear']];
+  const it=[['home','Inicio','home'],['members','Miembros','group'],['events','Eventos','cal'],['recuerdos','Recuerdos','photo'],['notes','Mi Bloc','note'],['oracion','Oración','heart'],['libro','Libro del mes','note'],['games','Juegos','game'],['places','Lugares','place'],['stats','Estadísticas','chart'],['config','Configuración','gear']];
   const cur=parse().v;
+  if(!SOYJEFE())it.splice(it.findIndex(x=>x[0]==='config'),1);
   $('#drawer').innerHTML=`<div class="bg" data-act="closeMenu"></div><div class="pn"><div class="hd">${m?av(m,76):`<img src="${MASCOT}" style="width:76px;height:76px;border-radius:50%;box-shadow:0 0 0 3px #fff;margin:5px" alt="">`}<b>${m?esc(m.name):'PEJIS'} ${m&&m.badge==='crown'?'👑':''}</b><small>${m?esc(m.role||''):'Amigos · Fe · Aventuras'}</small></div>
   <nav>${it.map(i=>`<button class="${cur===i[0]?'on':''}" data-go="${i[0]}">${ic(i[2])}${i[1]}</button>`).join('')}</nav><div class="ft">Con Dios, todo es mejor ✝</div></div>`;
   $('#drawer').classList.add('on')}
@@ -457,7 +468,8 @@ function noteForm(n={},author=''){const au=n.author||author||S.set.me||'';sheet(
 function placeForm(p={}){TMP={};sheet(p.id?'Editar lugar':'Nuevo lugar',`<form data-form="place" data-id="${p.id||''}">
  <div class="pp"><div id="pv">${p.photo?`<img src="${p.photo}" style="width:84px;height:84px;border-radius:14px;object-fit:cover" alt="">`:`<div style="width:84px;height:84px;border-radius:14px;background:var(--g4);display:flex;align-items:center;justify-content:center;color:var(--g2)">${ic('place')}</div>`}</div><label class="btn ghost sm" style="cursor:pointer">📷 Foto<input type="file" accept="image/*" hidden data-pick="place"></label></div>
  <label>Nombre del lugar<input name="name" required maxlength="80" placeholder="Plaza Principal, Santa Cruz" value="${esc(p.name)}"></label>
- <label>Categoría<select name="cat">${CATS.map(c=>`<option value="${c[0]}" ${(p.cat||'otros')===c[0]?'selected':''}>${c[1]} ${c[2]}</option>`).join('')}</select></label>
+ <label>Categoría<select name="cat" onchange="this.form.querySelector('#nc').hidden=this.value!=='_nueva'">${cats().map(c=>`<option value="${esc(c[0])}" ${catDe(p)===c[0]?'selected':''}>${esc(c[1])} ${esc(c[2])}</option>`).join('')}${p.id&&catDe(p)==='otros'?'<option value="otros" selected>📌 Otros</option>':''}<option value="_nueva">➕ Nueva categoría…</option></select></label>
+ <div id="nc" hidden><label>Nombre de la nueva categoría<input name="catNombre" maxlength="24"></label></div>
  <label>Fecha en que fuimos<input type="date" name="date" value="${esc(p.date)}"></label>
  <label>Nota / recuerdo<textarea name="note" style="min-height:90px">${esc(p.note)}</textarea></label>
  <button type="button" class="btn" style="margin-top:12px" data-act="buscarMapa">🗺️ Buscar en Google Maps</button>
@@ -496,8 +508,9 @@ SUB.note=async f=>{const d=Object.fromEntries(new FormData(f)),id=f.dataset.id,o
   await dbPut('notes',n);upsert(S.notes,n);closeModal();render();toast('Nota guardada ✅')};
 SUB.place=async f=>{const d=Object.fromEntries(new FormData(f)),id=f.dataset.id,old=byId(S.places,id)||{};
   const mp=leerMapa(d.map);if(!mp){toast('Revisá el enlace de Google Maps o borralo',3500);return}
-  const p={...old,id:id||uid(),name:d.name.trim(),date:d.date,note:d.note.trim(),lat:d.lat.trim(),lng:d.lng.trim(),map:mp.map,cat:d.cat,photo:TMP.photo!==undefined?TMP.photo:(old.photo||'')};
+  const p={...old,id:id||uid(),name:d.name.trim(),date:d.date,note:d.note.trim(),lat:d.lat.trim(),lng:d.lng.trim(),map:mp.map,cat:d.cat==='_nueva'?(d.catNombre.trim()?await nuevaCat(d.catNombre):'otros'):d.cat,photo:TMP.photo!==undefined?TMP.photo:(old.photo||'')};
   await dbPut('places',p);upsert(S.places,p);closeModal();render();toast('Lugar guardado ✅')};
+SUB.cat=async f=>{const d=Object.fromEntries(new FormData(f));if(!d.name.trim())return;await nuevaCat(d.name,d.emoji);closeModal();render();toast('Categoría guardada ✅')};
 SUB.question=async f=>{const d=Object.fromEntries(new FormData(f));const w=[d.w1,d.w2,d.w3].map(x=>x.trim()).filter(Boolean);
   if(!w.length){toast('Pon al menos una respuesta incorrecta');return}
   const t={id:uid(),q:d.q.trim(),a:d.a.trim(),w};await dbPut('trivia',t);S.trivia.push(t);closeModal();render();toast('Pregunta agregada ✅')};
@@ -588,7 +601,7 @@ function pejisQs(){const ms=S.members,qs=[];
   S.trivia.forEach(t=>qs.push({q:t.q,a:t.a,opts:shuffle([t.a,...t.w])}));return qs}
 function quizStart(title,qs,kind,max=10){G={t:'quiz',kind,title,qs:shuffle(qs).slice(0,max),i:0,s:0,done:false,pick:null,ms:0,t0:Date.now()};quizRender()}
 function quizRender(){const v=$('#view');
-  if(G.i>=G.qs.length){const p=Math.round(G.s/G.qs.length*100);v.innerHTML=`<div class="pad big-s"><div class="e">${p>=80?'🏆':p>=50?'👏':'💪'}</div><h2>${G.s} / ${G.qs.length}</h2>${G.kind.startsWith('bible')?`<p style="font-size:22px;font-weight:700;margin:0">⏱ ${crono(G.ms)}</p><p id="rec" style="color:var(--g2);font-weight:700"></p>`:''}<p style="color:var(--mu);font-size:17px">${p>=80?'¡Excelente! Eres un verdadero Peji.':p>=50?'¡Muy bien! Sigue así.':'¡Buen intento! Revisa y vuelve a jugar.'}</p><button class="btn" data-act="quizAgain">Jugar otra vez</button>${G.kind.startsWith('bible')?'<div style="height:10px"></div><button class="btn ghost" data-go="game/records">🏆 Récords de juego</button>':''}<div style="height:10px"></div><button class="btn ghost" data-go="${G.kind.startsWith('bible')?'game/bible':'games'}">${G.kind.startsWith('bible')?'Elegir otro nivel':'Volver a juegos'}</button></div>`;if(!G.done){G.done=true;if(ALFIN&&G.kind.startsWith('bible'))ALFIN(G)}return}
+  if(G.i>=G.qs.length){const p=Math.round(G.s/G.qs.length*100);v.innerHTML=`<div class="pad big-s"><div class="e">${p>=80?'🏆':p>=50?'👏':'💪'}</div><h2>${G.s} / ${G.qs.length}</h2><p style="font-size:22px;font-weight:700;margin:0">⏱ ${crono(G.ms)}</p><p id="rec" style="color:var(--g2);font-weight:700"></p><p style="color:var(--mu);font-size:17px">${p>=80?'¡Excelente! Eres un verdadero Peji.':p>=50?'¡Muy bien! Sigue así.':'¡Buen intento! Revisa y vuelve a jugar.'}</p><button class="btn" data-act="quizAgain">Jugar otra vez</button><div style="height:10px"></div><button class="btn ghost" data-go="game/records">🏆 Récords de juego</button><div style="height:10px"></div><button class="btn ghost" data-go="${G.kind.startsWith('bible')?'game/bible':'games'}">${G.kind.startsWith('bible')?'Elegir otro nivel':'Volver a juegos'}</button></div>`;if(!G.done){G.done=true;if(ALFIN)ALFIN(G)}return}
   const q=G.qs[G.i];
   v.innerHTML=`<div class="pad q"><div class="qh"><span>Pregunta ${G.i+1}/${G.qs.length}</span><span id="tq">⏱ ${crono(G.pick==null?G.ms+Date.now()-G.t0:G.ms)}</span><span>⭐ ${G.s}</span></div><div class="qbar"><i style="width:${G.i/G.qs.length*100}%"></i></div><h3>${esc(q.q)}</h3>${q.opts.map((o,i)=>`<button class="qo ${G.pick!=null?(o===q.a?'ok':(i===G.pick?'no':'')):''}" ${G.pick!=null?'disabled':''} data-act="ans" data-i="${i}">${esc(o)}</button>`).join('')}${G.pick!=null?`<button class="btn" data-act="qnext" style="margin-top:6px">${G.i+1>=G.qs.length?'Ver resultado':'Siguiente'} ›</button>`:''}</div>`}
 R.game=async id=>{
@@ -647,7 +660,11 @@ const A={
  delMedia(){const m=CUR.media[LB.i];ask('¿Eliminar este archivo?',async()=>{await dbDel('media',m.id);await refreshMeta(CUR.eid);closeLb();render()})},
  newNote(d){noteForm({},d&&d.id)},editNote(d){noteForm(byId(S.notes,d.id))},
  delNote(d){ask('¿Eliminar esta nota?',async()=>{await dbDel('notes',d.id);S.notes=S.notes.filter(n=>n.id!==d.id);render()})},
- newPlace(d){placeForm({cat:d&&d.cat})},editPlace(d){placeForm(byId(S.places,d.id))},
+ newPlace(d){placeForm({cat:d&&d.cat})},
+ newCat(){sheet('Nueva categoría',`<form data-form="cat"><label>Nombre<input name="name" required maxlength="24" placeholder="Canchas"></label><label>Emoji (opcional)<input name="emoji" maxlength="4" placeholder="⚽"></label><div style="margin-top:16px"><button class="btn">Guardar</button></div></form>`)},
+ delCat(d){ask('¿Borrar la categoría? Sus lugares pasan a “Otros”.',async()=>{await setKV('cats',(S.set.cats||[]).filter(c=>c[0]!==d.id));go('places')})},
+ pejiseada(){const h=new Date();h.setDate(h.getDate()+((6-h.getDay()+7)%7||7));const f=`${h.getFullYear()}-${String(h.getMonth()+1).padStart(2,'0')}-${String(h.getDate()).padStart(2,'0')}`;
+   eventForm({title:'Pejiseada 🔥',start:f,desc:'Junte de los Pejis: churrasco, juegos y buena charla.\n\n¿Quién trae qué?\n🥩 Carne:\n🔥 Carbón:\n🥤 Bebidas:\n🥗 Acompañamientos:'})},editPlace(d){placeForm(byId(S.places,d.id))},
  delPlace(d){ask('¿Eliminar este lugar?',async()=>{await dbDel('places',d.id);S.places=S.places.filter(n=>n.id!==d.id);render()})},
  openPlace(d){const p=byId(S.places,d.id),has=p.lat&&p.lng&&!isNaN(+p.lat)&&!isNaN(+p.lng);
    const link=p.map?esc(p.map):has?`https://www.google.com/maps?q=${p.lat},${p.lng}`:`https://www.google.com/maps/search/${encodeURIComponent(p.name)}`;
@@ -772,7 +789,7 @@ function seguir(a){quitar.forEach(f=>f());quitar=[];U=null;PIDE=null;PENDIENTES=
     refrescar()},e=>console.error(e)));
 }
 function refrescar(){const v=parse().v;
-  if(v==='sala'||(v==='game'&&(G||SOLO)))return;
+  if(v==='sala'||v==='leer'||(v==='game'&&(G||SOLO)))return;
   if($('#modal').classList.contains('on'))return;
   const c=$('#cin');if(c&&c.value)return;
   render()}
@@ -892,7 +909,7 @@ R.carpeta=vista('Carpeta',async id=>{let d=await datosRec(),f=d.fs.find(x=>x.id=
   <div class="gal">${ms.map(m=>`<button data-go="foto/${esc(m.id)}"><img src="${esc(seguro(m.thumb))}" loading="lazy" decoding="async" alt="">${m.type==='video'?`<span class="pl">${ic('play')}</span>`:''}</button>`).join('')}</div>
   ${huecoComs('folders_'+id)}</div>`,after:()=>comentariosLuego('folders_'+id)}});
 A.cElegir=()=>$('#cfr').click();
-async function subirArchivo(file,type){const f=new FormData();f.append('file',file);f.append('upload_preset',NUBE.preset);f.append('tags',TAG);
+async function subirArchivo(file,type,sinEtiqueta){const f=new FormData();f.append('file',file);f.append('upload_preset',NUBE.preset);if(!sinEtiqueta)f.append('tags',TAG);
   const r=await fetch(`https://api.cloudinary.com/v1_1/${NUBE.cloud}/${type==='video'?'video':'image'}/upload`,{method:'POST',body:f});
   const d=await r.json();if(!r.ok)throw new Error(d.error&&d.error.message||'no se pudo subir');
   const con=t=>d.secure_url.replace('/upload/','/upload/'+t+'/');const ext=(u,e)=>u.replace(/\.\w+$/,'.'+e);
@@ -943,17 +960,22 @@ A.cRespondida=d=>intentar(async()=>{await F.updateDoc(ref('prayers',d.id),{answe
 async function misNotas(){const[g,m]=await Promise.all([leer('notes','shared','==',true),leer('notes','by','==',U.user)]);
   const t={};[...g,...m].forEach(n=>t[n.id]=n);return nuevos(Object.values(t))}
 R.notes=vista('Mi Bloc',async()=>{const l=await misNotas(),locales=S.notes.filter(n=>!n.subida);
-  return{title:'Mi Bloc de Notas',right:`<button data-act="newNote">${ic('edit')}</button>`,body:`<div class="pad"><button class="btn" data-act="newNote" style="margin-bottom:14px">${ic('add')} Nueva nota</button>
+  return{title:'Mi Bloc de Notas',right:`<button data-act="newNote">${ic('edit')}</button>`,body:`<div class="pad"><div class="card post" style="text-align:center"><div style="font-size:34px">✍️</div><h3 style="margin:4px 0">Comparte con los Pejis tus pensamientos y reflexiones</h3></div><button class="btn" data-act="newNote" style="margin-bottom:14px">${ic('add')} Nueva nota</button>
   ${locales.length?`<button class="aviso" data-act="cSubirNotas">📒 Tenés ${locales.length} nota(s) guardada(s) solo en este celular. Tocá para pasarlas a tu cuenta como privadas.</button>`:''}
-  ${l.length?l.map(n=>`<button class="card post carp" data-go="nota/${esc(n.id)}"><h3>${n.shared?'👥':'🔒'} ${esc(n.title)}</h3><span class="quien"><b>${esc(nom(n.by))}</b> · ${cuando(n.t)}${(n.likes||[]).length?' · ❤️ '+n.likes.length:''}</span></button>`).join(''):empty('📒','Todavía no hay notas.')}</div>`}});
+  ${l.length?l.map(n=>notaTarjeta(n,`${n.shared?'👥':'🔒'} ${esc(nom(n.by))} · ${cuando(n.t)}${(n.likes||[]).length?' · ❤️ '+n.likes.length:''}`,`data-go="nota/${esc(n.id)}"`)).join(''):empty('📒','Todavía no hay notas.')}</div>`}});
+const letra=t=>{const n=String(t||'').length;return n<60?20:n<140?17:14.5};
+const notaTarjeta=(n,pie,attr)=>`<button class="ncard" style="${fondo(n.id)}" ${attr}>${seguro(n.photo)?`<img src="${esc(seguro(n.photo))}" loading="lazy" alt="">`:''}<h3>${esc(n.title)}</h3>${n.text?`<p style="font-size:${letra(n.text)}px">${esc(n.text.slice(0,260))}</p>`:''}<small>${pie}</small></button>`;
 R.nota=vista('Nota',async id=>{const n=await uno('notes',id);if(!n)return{title:'Nota',body:empty('🤷','Ya no existe.')};
   const mia=n.by===U.user;
-  return{title:'Nota',right:mia?`<button data-act="cEditarNota" data-id="${esc(id)}">${ic('edit')}</button>`:'',body:`<div class="pad"><div class="card post"><h3>${esc(n.title)}</h3>${firma(n)}<div class="quien">${n.shared?'👥 La ve el grupo':'🔒 Solo vos la ves'}</div><p>${esc(n.text)}</p>${quienes(n)}<div class="acc">${n.shared?meGusta('notes',n):''}${mia?btnBorrar('notes',n):''}</div></div>${n.shared?await comentarios('notes_'+id):''}</div>`}});
+  return{title:'Nota',right:mia?`<button data-act="cEditarNota" data-id="${esc(id)}">${ic('edit')}</button>`:'',body:`<div class="pad"><div class="card post"><h3>${esc(n.title)}</h3>${firma(n)}<div class="quien">${n.shared?'👥 La ve el grupo':'🔒 Solo vos la ves'}</div>${seguro(n.photo)?`<img src="${esc(seguro(n.photo))}" style="width:100%;border-radius:14px;margin-top:10px;display:block" alt="">`:''}<p>${esc(n.text)}</p>${quienes(n)}<div class="acc">${n.shared?meGusta('notes',n):''}${mia?btnBorrar('notes',n):''}</div></div>${n.shared?await comentarios('notes_'+id):''}</div>`}});
 function notaForm(n={}){formu(n.id?'Editar nota':'Nueva nota','cNota',`<label>Título<input name="title" required maxlength="80" value="${esc(n.title)}"></label><label>Nota<textarea name="text" maxlength="5000" style="min-height:180px">${esc(n.text)}</textarea></label>
+  <div id="pvn">${seguro(n.photo)?`<img class="prev" src="${esc(seguro(n.photo))}" alt="">`:''}</div><label class="btn ghost sm" style="cursor:pointer">📷 Foto de fondo<input type="file" name="fotoNota" accept="image/*" hidden></label>
   <label>¿Quién la ve?<select name="shared"><option value="">🔒 Solo yo</option><option value="1" ${n.shared?'selected':''}>👥 Todo el grupo</option></select></label>`,'Guardar',`data-id="${esc(n.id||'')}"`)}
+document.addEventListener('change',e=>{const t=e.target;if(t.name==='fotoNota'&&t.files[0])$('#pvn').innerHTML=`<img class="prev" src="${URL.createObjectURL(t.files[0])}" alt="">`});
 A.newNote=()=>{closeModal();if(!activo())return go('notes');notaForm()};
 A.cEditarNota=d=>intentar(async()=>notaForm(await uno('notes',d.id)));
 SUB.cNota=f=>unaVez('nota',async()=>{const d=Object.fromEntries(new FormData(f)),o={title:d.title.trim(),text:d.text,shared:!!d.shared};
+  if(d.fotoNota&&d.fotoNota.size){toast('Subiendo la foto…',60000);const chica=await imgBlob(d.fotoNota,1200,.82);o.photo=(await subirArchivo(new File([chica],'nota.jpg',{type:'image/jpeg'}),'photo',true)).url}
   if(f.dataset.id)await F.updateDoc(ref('notes',f.dataset.id),o);else await nuevo('notes',{...o,likes:[]});closeModal();render();toast('Nota guardada ✅')});
 A.cSubirNotas=()=>unaVez('subirNotas',async()=>{for(const n of S.notes.filter(n=>!n.subida)){
     await nuevo('notes',{title:(n.title||'Sin título').slice(0,80),text:String(n.body||'').slice(0,5000),shared:false,likes:[]});n.subida=true;await dbPut('notes',n)}
@@ -975,7 +997,7 @@ A.cReset=d=>intentar(async()=>{if(d.s)await F.updateDoc(ref('resets',d.id),{stat
 const antes={home:R.home,perfil:R.perfil,members:R.members};
 const poster=(k,tag,id,img,em,t,sub,attr)=>`<button class="poster" data-k="${k}" style="${fondo(id)}" ${attr}>${img?`<img src="${esc(img)}" alt="">`:`<span class="em">${em}</span>`}<span class="tag">${tag}</span><span class="in"><b>${esc(t)}</b><small>${esc(sub||'')}</small></span></button>`;
 const local=f=>/^data:image\//.test(f||'')?f:'';
-const T={ev:'📅 Evento',re:'📸 Recuerdos',or:'🙏 Oración',lu:'📍 Lugar',no:'📒 Nota',mi:'👥 Miembro',ju:'🎮 Juegos'};
+const T={ev:'📅 Evento',re:'📸 Recuerdos',or:'🙏 Oración',lu:'📍 Lugar',no:'📒 Nota',mi:'👥 Miembro',li:'📚 Libro del mes',ju:'🎮 Juegos'};
 /* una sola tira: lo último de cada sección */
 function filas(){const cont=$('#filas');if(!cont)return;
   const e=S.events.slice().sort((a,b)=>(b.start||'').localeCompare(a.start||'')||b.created-a.created)[0];
@@ -986,7 +1008,7 @@ function filas(){const cont=$('#filas');if(!cont)return;
     (e?poster('ev',T.ev,e.id,local(e.cover),'🙌',e.title,fr(e.start,e.end)+(e.place?' · '+e.place:''),`data-go="event/${esc(e.id)}"`):poster('ev',T.ev,'ev','','📅','Creá el primer evento','','data-act="newEvent"'))+
     espera('re')+espera('or')+
     (l?poster('lu',T.lu,l.id,local(l.photo),'📍',l.name,l.date?fd(l.date):'',`data-act="openPlace" data-id="${esc(l.id)}"`):poster('lu',T.lu,'lu','','📍','Guardá el primer lugar','','data-act="newPlace"'))+
-    espera('no')+espera('mi')+
+    espera('no')+espera('mi')+espera('li')+
     poster('ju',T.ju,juego[0],'',juego[1],juego[2],'Jugar ▶','data-go="games"')
   }</div><div class="puntos">${Object.keys(T).map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div>`;
   const f=cont.querySelector('.fila');
@@ -1004,7 +1026,8 @@ async function filasNube(cont){
   poner('or',async()=>{const p=nuevos(await leer('prayers'))[0];
     return p?poster('or',T.or,p.id,seguro(p.photo),'🙏',p.text,(p.answered?'✅ Respondida · ':'')+'Pide '+nom(p.by),`data-go="peticion/${esc(p.id)}"`):poster('or',T.or,'or','','🙏','Compartí una petición','','data-act="cPeticion"')});
   poner('no',async()=>{const n=nuevos(await leer('notes','shared','==',true))[0];
-    return n?poster('no',T.no,n.id,'','📒',n.title,nom(n.by)+' · '+cuando(n.t),`data-go="nota/${esc(n.id)}"`):poster('no',T.no,'no','','📒','Escribí la primera nota','','data-act="newNote"')});
+    return n?poster('no',T.no,n.id,liviana(n.photo,800),seguro(n.photo)?'':'📒',n.title,(n.text?n.text.slice(0,90):nom(n.by)),`data-go="nota/${esc(n.id)}"`):poster('no',T.no,'no','','📒','Escribí la primera nota','','data-act="newNote"')});
+  poner('li',async()=>{const b=(await libros())[0];return b?poster('li',T.li,b.id,'','📖',b.title,b.author||b.pages+' páginas','data-go="libro"'):poster('li',T.li,'li','','📚','Pronto habrá un libro','','data-go="libro"')});
   poner('mi',async()=>{const m=nuevos((await traerNombres()).filter(m=>m.status==='ok'))[0];
     return m?poster('mi',T.mi,m.id,fotoOk(PERFIL[m.id]&&PERFIL[m.id].photo),'😎',nom(m.id),(PERFIL[m.id]&&PERFIL[m.id].about)||'',`data-go="pejis/${esc(m.id)}"`):poster('mi',T.mi,'mi','','👥','Todavía no hay miembros','','data-go="members"')})}
 /* avanzan solas cada 5 segundos si nadie las toca */
@@ -1029,7 +1052,7 @@ function ficha(u){const p=PERFIL[u]||{};const cumple=p.bday?`${+p.bday.split('-'
   return `<div class="card post" style="text-align:center"><div style="display:flex;justify-content:center;margin:10px 0">${cara(u,120)}</div><h3>${esc(nom(u))}</h3>
   ${p.about?`<p>${esc(p.about)}</p>`:'<p style="color:var(--mu)">Sin descripción todavía.</p>'}
   ${cumple?`<div>🎂 ${cumple}</div>`:''}${p.phone?`<div>📱 <a class="lnk" href="tel:${esc(p.phone)}">${esc(p.phone)}</a></div>`:''}
-  ${p.verse?`<p style="font-style:italic;color:var(--g1)">📖 ${esc(p.verse)}</p>`:''}</div>`}
+  ${p.verse?`<p style="font-style:italic;color:var(--g1)">📖 ${esc(p.verse)}</p>`:''}${gustos(p)}</div>`}
 R.perfil=async()=>{if(!activo())return{title:'Mi perfil',body:`<div class="pad">${tarjetaCuenta()}</div>`};
   try{await traerNombres()}catch(e){console.error(e)}
   return{title:'Mi perfil',body:`<div class="pad">${tarjetaCuenta()}${ficha(U.user)}<button class="btn" data-act="cEditarPerfil" style="margin-bottom:12px">${ic('edit')} Editar mi perfil</button>${miCuenta()}</div>`}};
@@ -1040,11 +1063,12 @@ A.cEditarPerfil=()=>{const p=PERFIL[U.user]||{};FOTO=fotoOk(p.photo);
   <label>Descripción<textarea name="about" maxlength="300" style="min-height:80px" placeholder="Contá algo de vos">${esc(p.about)}</textarea></label>
   <label>Cumpleaños<input type="date" name="bday" value="${esc(p.bday)}"></label>
   <label>Teléfono<input type="tel" name="phone" maxlength="20" value="${esc(p.phone)}"></label>
-  <label>Versículo favorito<input name="verse" maxlength="150" value="${esc(p.verse)}"></label>`,'Guardar')};
+  <label>Versículo favorito<input name="verse" maxlength="150" value="${esc(p.verse)}"></label>${camposGustos(p)}`,'Guardar')};
 document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset||!t.dataset.cpick||!t.files[0])return;
   try{FOTO=await b2d(await imgBlob(t.files[0],400,.8));$('#cpv').innerHTML=av({photo:FOTO},84)}catch(_){toast('No pude leer esa imagen')}});
 SUB.cPerfil=f=>unaVez('perfil',async()=>{const d=Object.fromEntries(new FormData(f));
-  await F.setDoc(ref('profiles',U.user),{name:d.name.trim()||U.name,about:d.about.trim(),bday:d.bday,phone:d.phone.trim(),verse:d.verse.trim(),photo:FOTO||''});
+  const enlace=enlaceMusica(d.songUrl);if(d.songUrl.trim()&&!enlace)throw new Error('El enlace debe ser de YouTube o Spotify');
+  await F.setDoc(ref('profiles',U.user),{name:d.name.trim()||U.name,about:d.about.trim(),bday:d.bday,phone:d.phone.trim(),verse:d.verse.trim(),photo:FOTO||'',song:d.song.trim(),songUrl:enlace,songP:d.songP,movie:d.movie.trim(),movieP:d.movieP});
   await traerNombres();closeModal();render();toast('Perfil guardado ✅')});
 R.members=async()=>{const o=await antes.members();if(!activo())return o;
   try{const l=(await traerNombres()).filter(m=>m.status==='ok');
@@ -1091,6 +1115,7 @@ const enLinea=()=>Object.keys(EN).filter(u=>u!==U.user&&Date.now()-EN[u]<75000);
 function menuMemoria(mias){const v=$('#mm');if(!v)return;const l=activo()?enLinea():[];
   v.innerHTML=`${chipsN('mCuantas')}
   <button class="btn" data-act="mSolo">🧠 Jugar solo</button>
+  <button class="btn ghost" data-go="game/records" style="margin-top:10px">🏆 Récords de juego</button>
   ${activo()?`<div class="sec"><h3>En línea ahora</h3></div>${mias.map(r=>`<button class="aviso" data-go="sala/${esc(r.id)}">▶ Volver a tu partida con ${esc(nom(r.host===U.user?r.guest:r.host))}</button>`).join('')}
   ${l.length?`<div class="card list">${l.map(u=>`<div class="it"><span class="punto"></span>${cara(u,40)}<div class="m"><b>${esc(nom(u))}</b></div><button class="btn sm" data-act="mInvitar" data-u="${esc(u)}">Invitar</button></div>`).join('')}</div>`:'<p class="note-t">No hay nadie más conectado. Pediles que abran PEJIS y aparecen aquí.</p>'}`:'<p class="note-t">Entrá con tu usuario para jugar en vivo con tus amigos.</p>'}`}
 async function vistaMemoria(){limpiarJuego();let mias=[];
@@ -1111,7 +1136,7 @@ function pintarSolo(){const v=$('#mm');if(!v||!SOLO)return;const s=SOLO;
   const win=Object.keys(s.found).length===s.cards.length;
   v.innerHTML=`<div class="qh" style="margin-bottom:10px"><span>Movimientos: ${s.moves}</span><span id="crono">⏱ ${tiempo((s.fin||Date.now())-s.t0)}</span></div>
   <div class="mem">${s.cards.map((k,i)=>carta(k,i,s.found[i]!=null,s.open.includes(i),'mVoltea')).join('')}</div>
-  ${win?`<div class="big-s"><div class="e">🎉</div><h2>¡Lo lograste!</h2><p style="color:var(--mu)">${tiempo(s.fin-s.t0)} · ${s.moves} movimientos</p><button class="btn" data-act="mOtra">Jugar otra vez</button></div>`:''}`}
+  ${win?`<div class="big-s"><div class="e">🎉</div><h2>¡Lo lograste!</h2><p style="color:var(--mu)">${tiempo(s.fin-s.t0)} · ${s.moves} movimientos</p><p id="rec" style="color:var(--g2);font-weight:700">${s.nota||''}</p><button class="btn ghost" data-go="game/records" style="margin-bottom:10px">🏆 Récords de juego</button><button class="btn" data-act="mOtra">Jugar otra vez</button></div>`:''}`}
 const carta=(k,i,hecha,abierta,act)=>`<div class="carta ${hecha?'hecha':abierta?'':'tapa'}" role="button" data-act="${act}" data-i="${i}">${hecha||abierta?dibujo(k):'✝'}</div>`;
 A.mSoloN=d=>{MN=+d.n;SOLO.sel=SOLO.sel.slice(0,MN);pintarSolo()};
 A.mElige=d=>{const s=SOLO,i=s.sel.indexOf(d.k);if(i>=0)s.sel.splice(i,1);else if(s.sel.length<MN)s.sel.push(d.k);else return toast(`Ya elegiste ${MN}`);pintarSolo()};
@@ -1120,7 +1145,7 @@ A.mEmpezar=()=>{const s=SOLO;if(s.sel.length!==MN)return toast(`Faltan ${MN-s.se
   Object.assign(s,{cards:shuffle([...s.sel,...s.sel]),found:{},open:[],moves:0,t0:Date.now(),fin:0});pintarSolo();
   tics.push(setInterval(()=>{const c=$('#crono');if(c&&SOLO&&!SOLO.fin)c.textContent='⏱ '+tiempo(Date.now()-SOLO.t0)},200))};
 A.mVoltea=d=>{const s=SOLO,i=+d.i;if(s.open.length>1||s.open.includes(i)||s.found[i]!=null)return;s.open.push(i);
-  if(s.open.length===2){s.moves++;const[a,b]=s.open;if(s.cards[a]===s.cards[b]){s.found[a]=s.found[b]=1;s.open=[];if(Object.keys(s.found).length===s.cards.length)s.fin=Date.now()}
+  if(s.open.length===2){s.moves++;const[a,b]=s.open;if(s.cards[a]===s.cards[b]){s.found[a]=s.found[b]=1;s.open=[];if(Object.keys(s.found).length===s.cards.length){s.fin=Date.now();guardarMarca('m'+s.cards.length/2,s.cards.length/2,s.fin-s.t0)}}
     else setTimeout(()=>{if(SOLO!==s)return;s.open=[];pintarSolo()},900)}
   pintarSolo()};
 A.mOtra=()=>render();
@@ -1137,6 +1162,7 @@ function pintarSala(){const v=$('#mm');if(!v||!SALA)return;const r=SALA.data;if(
     v.innerHTML=`<div class="marca"><div class="on">Vos ${n(yo)}/${tope}</div><div>${esc(nom(otro))} ${n(otro)}/${tope}</div></div><p class="note-t">El primero que toca una imagen se la queda.</p>${subirBtn()}
     ${casillas(k=>r.picks[k]?(r.picks[k]===yo?['mia','Tuya']:['otra',nom(r.picks[k])]):null,'mTomar')}${salir}`;return}
   const pts=u=>Object.values(r.found).filter(x=>x===u).length/2,win=r.cards.length&&Object.keys(r.found).length===r.cards.length;
+  if(win&&pts(yo)>pts(otro)&&!SALA.contada){SALA.contada=true;sumarVictoria(SALA.id)}
   v.innerHTML=`<div class="marca"><div class="${!win&&r.turn===yo?'on':''}">Vos: ${pts(yo)}</div><div class="${!win&&r.turn===otro?'on':''}">${esc(nom(otro))}: ${pts(otro)}</div></div>
   <p style="text-align:center;font-weight:700;margin:0 0 10px">${win?'':r.turn===yo?'👉 Tu turno':'Turno de '+esc(nom(otro))}</p>
   <div class="mem">${r.cards.map((k,i)=>carta(k,i,!!r.found[i],r.open.includes(i),'mCarta')).join('')}</div>
@@ -1177,17 +1203,23 @@ document.addEventListener('visibilitychange',()=>{if(!activo())return;if(documen
 
 /* ---- récords de la trivia ---- */
 const mejor=(a,b)=>a.score>b.score||(a.score===b.score&&a.ms<b.ms);
-ALFIN=async g=>{const nota=t=>{const x=$('#rec');if(x)x.textContent=t};
+async function guardarMarca(level,score,ms,tot){const nota=t=>{const x=$('#rec');if(x)x.textContent=t};
   if(!activo())return nota('Entrá con tu usuario para guardar tu récord.');
-  const level=g.kind.slice(5),r=ref('records',level+'_'+U.user),nuevoR={by:U.user,level,score:g.s,ms:Math.round(g.ms),t:Date.now()};
-  try{const d=await F.getDoc(r);if(d.exists()&&!mejor(nuevoR,d.data()))return nota(`Tu récord sigue siendo ${d.data().score}/10 en ${tiempo(d.data().ms)}`);
-    await F.setDoc(r,nuevoR);nota('🏅 ¡Nuevo récord personal guardado!')}catch(e){console.error(e);nota('No pude guardar el récord: '+motivo(e))}};
+  const r=ref('records',level+'_'+U.user),n={by:U.user,level,score,ms:Math.round(ms),tot,t:Date.now()};
+  try{const d=await F.getDoc(r);if(d.exists()&&!mejor(n,d.data()))return nota(`Tu récord sigue en ${tiempo(d.data().ms)}`);
+    await F.setDoc(r,n);nota('🏅 ¡Nuevo récord personal guardado!')}catch(e){console.error(e);nota('No pude guardar el récord: '+motivo(e))}}
+ALFIN=g=>guardarMarca(g.kind.startsWith('bible')?g.kind.slice(5):'pj',g.s,g.ms,g.qs.length);
+/* en vivo se cuentan las partidas ganadas */
+async function sumarVictoria(sala){try{const r=ref('records','live_'+U.user),d=await F.getDoc(r),x=d.exists()?d.data():null;if(x&&x.last===sala)return;
+  await F.setDoc(r,{by:U.user,level:'live',score:(x?x.score:0)+1,ms:0,last:sala,t:Date.now()})}catch(e){console.error(e)}}
+const TABLAS=[['1','Biblia 1'],['2','Biblia 2'],['3','Biblia 3'],['pj','Trivia Pejis'],['m6','Memoria 6'],['m8','Memoria 8'],['m10','Memoria 10'],['live','En vivo']];
 let NIV='1';
 A.mNivel=d=>{NIV=d.n;render()};
 const vistaRecords=vista('Récords de juego',async()=>{await traerNombres();const l=(await leer('records','level','==',NIV)).sort((a,b)=>b.score-a.score||a.ms-b.ms);
-  return{title:'Récords de juego',body:`<div class="pad"><div class="chips" style="padding:0 0 10px">${['1','2','3'].map(n=>`<button class="chip ${NIV===n?'on':''}" data-act="mNivel" data-n="${n}">Nivel ${n}</button>`).join('')}</div>
-  ${l.length?`<div class="card list">${l.map((r,i)=>`<div class="it"><b style="width:30px;text-align:center">${['🥇','🥈','🥉'][i]||i+1}</b>${cara(r.by,40)}<div class="m"><b>${esc(nom(r.by))}</b><small>${+r.score}/10 correctas</small></div><b style="color:var(--g2)">⏱ ${tiempo(r.ms)}</b></div>`).join('')}</div>`:empty('🏆','Todavía no hay récords en este nivel.')}
-  <p class="note-t">Gana quien acierta más; si empatan, quien tardó menos.</p></div>`}});
+  const mem=NIV[0]==='m',vivo=NIV==='live';
+  return{title:'Récords de juego',body:`<div class="chips" style="padding-top:12px">${TABLAS.map(n=>`<button class="chip ${NIV===n[0]?'on':''}" data-act="mNivel" data-n="${n[0]}">${n[1]}</button>`).join('')}</div><div class="pad" style="padding-top:0">
+  ${l.length?`<div class="card list">${l.map((r,i)=>`<div class="it"><b style="width:30px;text-align:center">${['🥇','🥈','🥉'][i]||i+1}</b>${cara(r.by,40)}<div class="m"><b>${esc(nom(r.by))}</b><small>${vivo?'Partidas ganadas':mem?+r.score+' parejas · solo':+r.score+'/'+(+r.tot||10)+' correctas'}</small></div><b style="color:var(--g2)">${vivo?'🏆 '+(+r.score):'⏱ '+tiempo(r.ms)}</b></div>`).join('')}</div>`:empty('🏆','Todavía no hay récords aquí.')}
+  <p class="note-t">${vivo?'Gana quien tiene más partidas ganadas en vivo.':mem?'Gana quien terminó en menos tiempo.':'Gana quien acierta más; si empatan, quien tardó menos.'}</p></div>`}});
 
 const juegoBase=R.game;
 R.game=async id=>{
@@ -1195,6 +1227,113 @@ R.game=async id=>{
   if(id==='solo'){limpiarJuego();return{title:'Memoria · Solo',body:'<div class="pad" id="mm"></div>',after:()=>{SOLO={sel:[]};oirImagenes(pintarSolo)}}}
   if(id==='records'){limpiarJuego();return vistaRecords()}
   return juegoBase(id)};
+
+
+/* ================= Frases del inicio, Libro del mes y más ================= */
+const css3=document.createElement('style');css3.textContent=`
+.ncard{position:relative;display:flex;flex-direction:column;justify-content:flex-end;width:100%;min-height:190px;border-radius:var(--r);overflow:hidden;color:#fff;text-align:left;margin-bottom:12px;padding:14px;box-shadow:0 3px 10px #0003;text-shadow:0 1px 4px #000c}
+.ncard>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ncard:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0001,#000c)}
+.ncard>*:not(img){position:relative;z-index:1;overflow-wrap:anywhere}
+.ncard h3{margin:0;font-size:20px}.ncard p{margin:6px 0;line-height:1.3;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.barra{height:12px;border-radius:8px;background:#d2e4d2;overflow:hidden;margin:6px 0}.barra i{display:block;height:100%;background:linear-gradient(90deg,var(--g3),var(--g2))}
+#hoja{overflow:auto;background:#fff;border-radius:10px;box-shadow:0 2px 10px #0002;min-height:300px}#hoja canvas{display:block;width:100%}#hoja.zoom canvas{width:200%}
+.mando{position:sticky;bottom:0;background:var(--bg);padding:10px 0 4px;margin-top:8px}`;
+document.head.appendChild(css3);
+SOYJEFE=soyAdmin;
+
+/* ---- frases (solo el administrador las cambia) ---- */
+let CONF=null,quitaConf=null;
+function vigilarConf(){const si=activo();if(si&&!quitaConf){quitaConf=F.onSnapshot(ref('config','inicio'),d=>{CONF=d.exists()?d.data():null;
+      let antes=null;try{antes=localStorage.getItem('pejisFrases');if(CONF)localStorage.setItem('pejisFrases',JSON.stringify(CONF))}catch(e){}
+      if(CONF&&antes!==JSON.stringify(CONF)&&['home','config'].includes(parse().v))refrescar()},e=>console.warn(e))}
+  else if(!si&&quitaConf){quitaConf();quitaConf=null}}
+setInterval(vigilarConf,1500);
+const confActual=()=>({frases:(CONF&&CONF.frases)||VERSES.map(v=>({t:v[0],r:v[1]})),fija:CONF&&CONF.fija!=null?CONF.fija:-1});
+async function guardarConf(c){await F.setDoc(ref('config','inicio'),c);CONF=c;try{localStorage.setItem('pejisFrases',JSON.stringify(c))}catch(e){}render();toast('Guardado ✅')}
+const confBase=R.config;
+R.config=async()=>{if(!soyAdmin())return{title:'Configuración',body:`<div class="pad">${empty('🔒','Solo el administrador puede hacer cambios aquí.')}</div>`};
+  const d=await F.getDoc(ref('config','inicio')).catch(e=>(console.error(e),null));if(d&&d.exists())CONF=d.data();
+  const c=confActual(),o=await confBase();
+  o.body=`<div class="pad" style="padding-bottom:0"><div class="card post"><b>Frases y versículos del inicio</b><p style="font-size:13.5px;color:var(--mu)">${c.fija<0?'Cambian solas cada día. Con 📌 dejás una fija.':'Hay una frase fija 📌. Tocá su 📌 para volver a rotar.'}</p>
+  ${c.frases.map((f,i)=>`<div class="com">${esc(f.t)}${f.r?` <b>— ${esc(f.r)}</b>`:''}<div class="acc"><button class="${c.fija===i?'si':''}" data-act="fFijar" data-i="${i}">📌</button><button data-act="fEditar" data-i="${i}">${ic('edit')} Editar</button><button class="no" data-act="fBorrar" data-i="${i}">${ic('trash')}</button></div></div>`).join('')}
+  <button class="btn" data-act="fNueva" style="margin-top:10px">${ic('add')} Añadir frase o versículo</button></div></div>`+o.body;return o};
+const fraseForm=(i,f={})=>formu(i<0?'Nueva frase':'Editar frase','fFrase',`<label>Frase o versículo<textarea name="t" required maxlength="400" style="min-height:100px">${esc(f.t)}</textarea></label><label>Cita o autor (opcional)<input name="r" maxlength="60" placeholder="Juan 3:16" value="${esc(f.r)}"></label>`,'Guardar',`data-i="${i}"`);
+A.fNueva=()=>fraseForm(-1);
+A.fEditar=d=>fraseForm(+d.i,confActual().frases[+d.i]);
+SUB.fFrase=f=>unaVez('frase',async()=>{const d=Object.fromEntries(new FormData(f)),i=+f.dataset.i,c=confActual(),l=c.frases.slice(),x={t:d.t.trim(),r:d.r.trim()};
+  if(i<0)l.push(x);else l[i]=x;closeModal();await guardarConf({frases:l,fija:c.fija})});
+A.fFijar=d=>intentar(()=>{const c=confActual(),i=+d.i;return guardarConf({frases:c.frases,fija:c.fija===i?-1:i})});
+A.fBorrar=d=>ask('¿Borrar esta frase?',()=>intentar(()=>{const c=confActual(),i=+d.i;if(c.frases.length<2)throw new Error('Dejá al menos una frase');
+  return guardarConf({frases:c.frases.filter((_,k)=>k!==i),fija:c.fija===i?-1:c.fija>i?c.fija-1:c.fija})}));
+
+/* ---- Libro del mes ---- */
+const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+const TROZO=700000;
+let pdfListo=null,LIBRO=null;
+const pdfjs=()=>pdfListo||(pdfListo=new Promise((res,rej)=>{const s=document.createElement('script');s.src=PDFJS+'pdf.min.js';
+  s.onload=()=>{window.pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js';res(window.pdfjsLib)};s.onerror=()=>{pdfListo=null;s.remove();rej(new Error('Revisá tu internet'))};document.head.appendChild(s)}));
+const abrirPdf=async bytes=>(await pdfjs()).getDocument({data:bytes,isEvalSupported:false}).promise;
+const pct=(l,total)=>total?Math.min(100,Math.round((l||0)/total*100)):0;
+const barra=p=>`<div class="barra"><i style="width:${p}%"></i></div>`;
+const libros=async()=>nuevos(await leer('books'));
+R.libro=vista('Libro del mes',async id=>{const[l]=await Promise.all([libros(),traerNombres()]);const b=l.find(x=>x.id===id)||l[0];
+  const subir=soyAdmin()?`<button class="btn ghost" data-act="lNuevo" style="margin-top:6px">${ic('add')} Subir libro en PDF</button>`:'';
+  if(!b)return{title:'Libro del mes',body:`<div class="pad">${empty('📚','Todavía no hay libro del mes.')}${subir}</div>`};
+  const lec=(await leer('reading','book','==',b.id)).sort((a,c)=>c.read-a.read),mia=lec.find(x=>x.by===U.user),p=pct(mia&&mia.read,b.pages);
+  return{title:'Libro del mes',body:`<div class="pad"><div class="card post" style="text-align:center"><div style="font-size:60px">📖</div><h3>${esc(b.title)}</h3>${b.author?`<div class="quien">${esc(b.author)}</div>`:''}<div class="quien">${+b.pages} páginas</div>
+  <div style="font-size:30px;font-weight:800;color:var(--g1);margin-top:10px">${p}%</div>${barra(p)}<div class="quien">Leíste ${mia?+mia.read:0} de ${+b.pages}</div>
+  <button class="btn" data-go="leer/${esc(b.id)}" style="margin-top:12px">${p===0?'Empezar a leer':p===100?'Volver a leer':'Seguir leyendo'} ▶</button></div>
+  <div class="card post"><b>👥 Cómo vamos</b>${lec.length?lec.map(x=>`<div class="com conf">${cara(x.by,34)}<div style="flex:1">${esc(nom(x.by))} · <b>${pct(x.read,b.pages)}%</b>${barra(pct(x.read,b.pages))}</div></div>`).join(''):'<p class="note-t">Nadie empezó todavía.</p>'}</div>
+  ${l.length>1?`<div class="card post"><b>Otros libros</b>${l.filter(x=>x.id!==b.id).map(x=>`<button class="com" style="width:100%;text-align:left" data-go="libro/${esc(x.id)}">📕 ${esc(x.title)}</button>`).join('')}</div>`:''}
+  ${subir}${soyAdmin()?`<div style="height:10px"></div><button class="btn red" data-act="lBorrar" data-id="${esc(b.id)}" data-parts="${+b.parts}">Borrar este libro</button>`:''}</div>`}});
+A.lNuevo=()=>formu('Subir libro','lLibro','<label>Título<input name="title" required maxlength="100"></label><label>Autor<input name="author" maxlength="80"></label><label>Archivo PDF (hasta 20 MB)<input type="file" name="pdf" accept="application/pdf,.pdf" required></label>','Subir');
+SUB.lLibro=f=>unaVez('libro',async()=>{const d=new FormData(f),file=d.get('pdf');
+  if(!file||!file.size)throw new Error('Elegí el archivo PDF');if(file.size>20*1048576)throw new Error('El PDF pasa de 20 MB');
+  toast('Revisando el PDF…',600000);const bytes=new Uint8Array(await file.arrayBuffer());
+  let paginas;try{const doc=await abrirPdf(bytes.slice());paginas=doc.numPages;doc.destroy()}catch(e){console.error(e);throw new Error('No pude abrir ese PDF (¿tiene contraseña?)')}
+  const id=uid(),parts=Math.ceil(bytes.length/TROZO);
+  for(let i=0;i<parts;i++){toast(`Subiendo ${i+1} de ${parts}… no cierres la app`,600000);await F.setDoc(ref(`books/${id}/parts`,String(i)),{d:F.Bytes.fromUint8Array(bytes.slice(i*TROZO,(i+1)*TROZO))})}
+  await F.setDoc(ref('books',id),{title:d.get('title').trim(),author:d.get('author').trim(),pages:paginas,parts,by:U.user,t:Date.now()});
+  closeModal();go('libro');render();toast('Libro publicado 📚')});
+A.lBorrar=d=>ask('¿Borrar este libro para todo el grupo?',()=>intentar(async()=>{await F.deleteDoc(ref('books',d.id));
+  for(let i=0;i<+d.parts;i++)await F.deleteDoc(ref(`books/${d.id}/parts`,String(i)));go('libro');render();toast('Libro borrado')}));
+async function bajarLibro(b){const llave='./libro-'+b.id;let cache=null;
+  try{cache=await caches.open('pejis-libros');const r=await cache.match(llave);if(r)return new Uint8Array(await r.arrayBuffer())}catch(e){}
+  let hechas=0;const partes=await Promise.all(Array.from({length:b.parts},async(_,i)=>{const d=await F.getDoc(ref(`books/${b.id}/parts`,String(i)));
+    if(!d.exists())throw new Error('El libro está incompleto');const x=d.data().d.toUint8Array(),m=$('#pag');if(m)m.textContent=`Descargando el libro… ${Math.round(++hechas/b.parts*100)}%`;return x}));
+  const todo=new Uint8Array(partes.reduce((a,x)=>a+x.length,0));let k=0;partes.forEach(x=>{todo.set(x,k);k+=x.length});
+  try{if(cache)await cache.put(llave,new Response(todo))}catch(e){}return todo}
+const marcador=(id,v)=>{try{if(v)localStorage.setItem('pejisPag_'+id,v);return +localStorage.getItem('pejisPag_'+id)||0}catch(e){return 0}};
+function pintarMando(){const L=LIBRO;if(!L)return;const p=pct(L.read,L.pages);
+  $('#pag').textContent=`Página ${L.n} de ${L.pages}`;$('#avance').innerHTML=`${barra(p)}<div class="quien" style="text-align:center">Llevás leído <b>${p}%</b></div>`;
+  $('#ant').style.visibility=L.n>1?'':'hidden';$('#sig').textContent=L.n<L.pages?'Siguiente ›':'Terminé ✅'}
+async function pintarPagina(){const L=LIBRO,turno=++L.turno;pintarMando();marcador(L.id,L.n);
+  const pg=await L.doc.getPage(L.n);const base=pg.getViewport({scale:1}),escala=Math.min(1600,($('#hoja').clientWidth||360)*Math.min(devicePixelRatio||1,2))/base.width,vp=pg.getViewport({scale:escala});
+  const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
+  const h=$('#hoja');if(LIBRO!==L||turno!==L.turno||!h)return;h.innerHTML='';h.appendChild(c);h.scrollLeft=0}
+function marcarLeida(n){const L=LIBRO;if(n<=L.read)return;L.read=n;
+  F.setDoc(ref('reading',L.id+'_'+U.user),{by:U.user,book:L.id,read:n,t:Date.now()}).catch(e=>{console.error(e);toast('No se guardó tu avance: '+motivo(e),4000)})}
+A.lSig=()=>{const L=LIBRO;if(!L||!L.doc)return;marcarLeida(L.n);if(L.n<L.pages){L.n++;$('#view').scrollTop=0;pintarPagina().catch(console.error)}else{pintarMando();toast('¡Terminaste el libro! 🎉',3500);go('libro/'+L.id)}};
+A.lAnt=()=>{const L=LIBRO;if(L&&L.doc&&L.n>1){L.n--;$('#view').scrollTop=0;pintarPagina().catch(console.error)}};
+A.lZoom=()=>{const h=$('#hoja');if(h)h.classList.toggle('zoom')};
+R.leer=vista('Leer',async id=>{const b=await uno('books',id);if(!b)return{title:'Leer',body:empty('🤷','Ese libro ya no existe.')};
+  const mio=await uno('reading',id+'_'+U.user);
+  return{title:b.title,right:'<button data-act="lZoom">🔍</button>',body:`<div class="pad"><div class="qh" style="margin-bottom:8px"><span id="pag">Descargando el libro…</span></div><div id="hoja">${empty('⏳','Abriendo…')}</div>
+  <div class="mando"><div id="avance"></div><div class="row"><button class="btn ghost" id="ant" data-act="lAnt">‹ Anterior</button><button class="btn" id="sig" data-act="lSig">Siguiente ›</button></div></div></div>`,
+  after:async()=>{const L=LIBRO={id,pages:b.pages,read:mio?mio.read:0,n:1,turno:0,doc:null},hoja=$('#hoja');
+    L.n=Math.min(b.pages,Math.max(1,marcador(id)||L.read+1));
+    try{L.doc=await abrirPdf(await bajarLibro(b));if(LIBRO===L&&hoja.isConnected)await pintarPagina()}catch(e){console.error(e);if(hoja.isConnected)hoja.innerHTML=empty('⚠️',esc(motivo(e)))}}}});
+
+/* ---- perfil: canción y película ---- */
+const PERIODO={semana:'de la semana',mes:'del mes','año':'del año'};
+const selPer=(n,v)=>`<select name="${n}">${Object.keys(PERIODO).map(k=>`<option value="${k}" ${(v||'mes')===k?'selected':''}>${PERIODO[k]}</option>`).join('')}</select>`;
+function enlaceMusica(t){const u=(String(t||'').match(/https?:\/\/\S+/)||[])[0];if(!u)return '';
+  try{const x=new URL(u),h=x.hostname.replace(/^(www|m|music)\./,'');if(['youtube.com','youtu.be','open.spotify.com','spotify.link'].includes(h)){x.protocol='https:';return x.href}}catch(e){}return ''}
+const gustos=p=>`${p.song||p.songUrl?`<div class="com"><b>🎵 Canción ${PERIODO[p.songP]||'del mes'}</b><div>${esc(p.song)}</div>${enlaceMusica(p.songUrl)?`<div class="acc" style="justify-content:center"><a class="si" href="${esc(enlaceMusica(p.songUrl))}" target="_blank" rel="noopener">▶ Escuchar</a></div>`:''}</div>`:''}${p.movie?`<div class="com"><b>🎬 Película ${PERIODO[p.movieP]||'del mes'}</b><div>${esc(p.movie)}</div></div>`:''}`;
+const camposGustos=p=>`<label>🎵 Canción favorita<input name="song" maxlength="100" placeholder="Nombre y artista" value="${esc(p.song)}"></label><label>Canción…${selPer('songP',p.songP)}</label>
+  <label>Enlace de YouTube o Spotify<input name="songUrl" maxlength="300" placeholder="Pegá aquí el enlace" value="${esc(p.songUrl)}"></label>
+  <label>🎬 Película favorita<input name="movie" maxlength="100" value="${esc(p.movie)}"></label><label>Película…${selPer('movieP',p.movieP)}</label>`;
 
 /* ---------- Arranque ---------- */
 const primero=()=>{if(db)render();else setTimeout(primero,200)};
