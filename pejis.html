@@ -1119,7 +1119,7 @@ A.cEditarPerfil=()=>{const p=PERFIL[U.user]||{};FOTO=fotoOk(p.photo);
   <label>Teléfono<input type="tel" name="phone" maxlength="20" value="${esc(p.phone)}"></label>
   <label>Versículo favorito<input name="verse" maxlength="150" value="${esc(p.verse)}"></label>${camposGustos(p)}`,'Guardar')};
 document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset||!t.dataset.cpick||!t.files[0])return;
-  try{FOTO=await b2d(await imgBlob(t.files[0],400,.8));$('#cpv').innerHTML=av({photo:FOTO},84)}catch(_){toast('No pude leer esa imagen')}});
+  try{FOTO=await b2d(await imgBlob(t.files[0],900,.85));$('#cpv').innerHTML=av({photo:FOTO},84)}catch(_){toast('No pude leer esa imagen')}});
 SUB.cPerfil=f=>unaVez('perfil',async()=>{const d=Object.fromEntries(new FormData(f));
   const enlace=enlaceMusica(d.songUrl);if(d.songUrl.trim()&&!enlace)throw new Error('El enlace debe ser de YouTube o Spotify');
   await F.setDoc(ref('profiles',U.user),{name:d.name.trim()||U.name,about:d.about.trim(),bday:d.bday,phone:d.phone.trim(),verse:d.verse.trim(),photo:FOTO||'',song:d.song.trim(),songUrl:enlace,songP:d.songP,movie:d.movie.trim(),movieP:d.movieP});
