@@ -342,6 +342,7 @@ R.home=async()=>{
    <button class="tile" data-go="members">${ic('group')}Miembros</button>
    <button class="tile" data-go="recuerdos">${ic('photo')}Recuerdos</button>
    <button class="tile" data-go="walkie">${ic('mic')}Walkie-talkie</button>
+   <button class="tile" data-go="espiritual"><span style="font-size:26px;line-height:24px">✝️</span>Mi vida espiritual</button>
   </div></div>`}};
 function evCard(e){return `<button class="evc" style="${fondo(e.id)}" data-go="event/${e.id}">${e.cover?`<img src="${e.cover}" alt="">`:''}<div class="in"><b>${esc(e.title)}</b><small>${ic('cal').replace('class="ic"','class="ic" style="width:15px;height:15px"')} ${fr(e.start,e.end)}${e.nP?` &nbsp;·&nbsp; 🖼 +${e.nP}`:''}</small></div></button>`}
 
@@ -445,7 +446,7 @@ R.config=async()=>({title:'Configuración',body:`<div class="pad">
 
 /* ================= Menú lateral ================= */
 function drawer(){const m=me();
-  const it=[['home','Inicio','home'],['members','Miembros','group'],['events','Eventos','cal'],['recuerdos','Recuerdos','photo'],['notes','Mi Bloc','note'],['oracion','Oración','heart'],['libro','Libro del mes','note'],['walkie','Walkie-talkie','mic'],['games','Juegos','game'],['places','Lugares','place'],['stats','Estadísticas','chart'],['config','Configuración','gear']];
+  const it=[['home','Inicio','home'],['members','Miembros','group'],['events','Eventos','cal'],['recuerdos','Recuerdos','photo'],['notes','Mi Bloc','note'],['oracion','Oración','heart'],['libro','Libro del mes','note'],['walkie','Walkie-talkie','mic'],['espiritual','Mi vida espiritual','heart'],['games','Juegos','game'],['places','Lugares','place'],['stats','Estadísticas','chart'],['config','Configuración','gear']];
   const cur=parse().v;
   if(!SOYJEFE())it.splice(it.findIndex(x=>x[0]==='config'),1);
   $('#drawer').innerHTML=`<div class="bg" data-act="closeMenu"></div><div class="pn"><div class="hd">${m?av(m,76):`<img src="${MASCOT}" style="width:76px;height:76px;border-radius:50%;box-shadow:0 0 0 3px #fff;margin:5px" alt="">`}<b>${m?esc(m.name):'PEJIS'} ${m&&m.badge==='crown'?'👑':''}</b><small>${m?esc(m.role||''):'Amigos · Fe · Aventuras'}</small></div>
@@ -1552,6 +1553,64 @@ const camposGustos=p=>{MPORT=fotoOk(p.moviePic);return `<label>🎵 Canción fav
 document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset||!t.dataset.mpick||!t.files[0])return;
   try{MPORT=await b2d(await imgBlob(t.files[0],360,.8));$('#mpv').innerHTML=`<img src="${MPORT}" alt="" style="width:56px;height:84px;object-fit:cover;border-radius:8px">`}catch(_){toast('No pude leer esa imagen')}});
 
+
+
+/* ================= Mi vida espiritual y Biblia ================= */
+const cssB=document.createElement('style');cssB.textContent=`
+.bib-v{display:flex;gap:8px;align-items:center;margin-bottom:12px}.bib-v select{flex:1;min-width:0;width:100%}#bq{width:100%;box-sizing:border-box}
+.bgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.bgrid button{background:#fff;border-radius:12px;padding:12px 10px;font-weight:700;text-align:left;box-shadow:0 2px 6px #0a5a1c14;color:var(--tx)}
+.bgrid small{display:block;color:var(--mu);font-weight:500}
+.cgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.cgrid button{background:#fff;border-radius:12px;padding:14px 0;font-weight:800;box-shadow:0 2px 6px #0a5a1c14;color:var(--g1)}
+.bt{font-size:12px;font-weight:800;color:var(--g2);margin:14px 0 6px;letter-spacing:.5px}
+.lec{background:#fff;border-radius:18px;padding:16px 16px 8px;font-size:19px;line-height:1.65;box-shadow:0 2px 8px #0a5a1c14}
+.lec p{margin:0 0 10px}.lec sup{font-size:11px;font-weight:800;color:var(--g2);margin-right:4px}.lec p.sel{background:#fff3b0;border-radius:6px}
+.lec p{cursor:pointer}
+.bnav{display:flex;gap:8px;margin:12px 0}.bnav .btn{flex:1}
+.esp{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:#fff;border-radius:18px;padding:16px;margin-bottom:10px;box-shadow:0 2px 8px #0a5a1c14;color:var(--tx)}
+.esp .em{font-size:34px}.esp b{display:block;font-size:17px;color:var(--g1)}.esp small{color:var(--mu)}`;document.head.appendChild(cssB);
+const LIBROS=[['Génesis',50,'Genesis'],['Éxodo',40,'Exodo'],['Levítico',27,'Levitico'],['Números',36,'Numeros'],['Deuteronomio',34,'Deuteronomio'],['Josué',24,'Josue'],['Jueces',21,'Jueces'],['Rut',4,'Rut'],['1 Samuel',31,'1 Samuel'],['2 Samuel',24,'2 Samuel'],['1 Reyes',22,'1 Reyes'],['2 Reyes',25,'2 Reyes'],['1 Crónicas',29,'1 Cronicas'],['2 Crónicas',36,'2 Cronicas'],['Esdras',10,'Esdras'],['Nehemías',13,'Nehemias'],['Ester',10,'Ester'],['Job',42,'Job'],['Salmos',150,'Salmos'],['Proverbios',31,'Proverbios'],['Eclesiastés',12,'Eclesiastes'],['Cantares',8,'Cantares'],['Isaías',66,'Isaias'],['Jeremías',52,'Jeremias'],['Lamentaciones',5,'Lamentaciones'],['Ezequiel',48,'Ezequiel'],['Daniel',12,'Daniel'],['Oseas',14,'Oseas'],['Joel',3,'Joel'],['Amós',9,'Amos'],['Abdías',1,'Abdias'],['Jonás',4,'Jonas'],['Miqueas',7,'Miqueas'],['Nahúm',3,'Nahum'],['Habacuc',3,'Habacuc'],['Sofonías',3,'Sofonias'],['Hageo',2,'Hageo'],['Zacarías',14,'Zacarias'],['Malaquías',4,'Malaquias'],['Mateo',28,'Mateo'],['Marcos',16,'Marcos'],['Lucas',24,'Lucas'],['Juan',21,'Juan'],['Hechos',28,'Hechos'],['Romanos',16,'Romanos'],['1 Corintios',16,'1 Corintios'],['2 Corintios',13,'2 Corintios'],['Gálatas',6,'Galatas'],['Efesios',6,'Efesios'],['Filipenses',4,'Filipenses'],['Colosenses',4,'Colosenses'],['1 Tesalonicenses',5,'1 Tesalonicenses'],['2 Tesalonicenses',3,'2 Tesalonicenses'],['1 Timoteo',6,'1 Timoteo'],['2 Timoteo',4,'2 Timoteo'],['Tito',3,'Tito'],['Filemón',1,'Filemon'],['Hebreos',13,'Hebreos'],['Santiago',5,'Santiago'],['1 Pedro',5,'1 Pedro'],['2 Pedro',3,'2 Pedro'],['1 Juan',5,'1 Juan'],['2 Juan',1,'2 Juan'],['3 Juan',1,'3 Juan'],['Judas',1,'Judas'],['Apocalipsis',22,'Apocalipsis']];
+/* Cada versión: archivo en la carpeta biblia/ junto a pejis.html. 'enlace' = se abre en Bible Gateway (versiones con derechos). */
+const VERSIONES=[{id:'rv1909',nombre:'Reina-Valera Antigua (dominio público)',archivo:'biblia/rv1909.json'},{id:'rvr1960',nombre:'Reina-Valera 1960 (se abre en línea)',enlace:'RVR1960'},{id:'nvi',nombre:'Nueva Versión Internacional (se abre en línea)',enlace:'NVI'},{id:'lbla',nombre:'La Biblia de las Américas (se abre en línea)',enlace:'LBLA'}];
+let BV=(()=>{try{return localStorage.getItem('pejis_bv')}catch(e){return null}})()||'rv1909',BIB={},BSEL=new Set();
+const verBib=()=>VERSIONES.find(v=>v.id===BV)||VERSIONES[0];
+async function cargarBib(v){if(BIB[v.id])return BIB[v.id];
+  const r=await fetch(v.archivo,{cache:'force-cache'});if(!r.ok)throw new Error('no');const j=await r.json();
+  const libros=Array.isArray(j)?j.map(b=>b.chapters):(j.books||j.libros);if(!libros||libros.length<66)throw new Error('formato');return BIB[v.id]=libros}
+const enlaceBib=(v,i,c)=>`https://www.biblegateway.com/passage/?search=${encodeURIComponent(LIBROS[i][2]+' '+c)}&version=${v.enlace}`;
+const selBib=()=>`<div class="bib-v"><b>📖</b><select data-bv="1">${VERSIONES.map(v=>`<option value="${v.id}" ${v.id===BV?'selected':''}>${esc(v.nombre)}</option>`).join('')}</select></div>`;
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.bv){BV=t.value;try{localStorage.setItem('pejis_bv',BV)}catch(_){}render()}});
+R.espiritual=vista('Mi vida espiritual',async()=>({title:'Mi vida espiritual',body:`<div class="pad">
+  <div class="card post" style="text-align:center"><div style="font-size:42px">✝️</div><p style="margin:6px 0 0;color:var(--mu)">Un lugar para crecer juntos en la fe.</p></div>
+  <button class="esp" data-go="biblia"><span class="em">📖</span><span><b>Biblia</b><small>Leer, buscar y compartir versículos</small></span></button>
+  <button class="esp" disabled style="opacity:.6"><span class="em">🎙️</span><span><b>Sermones</b><small>Próximamente: escribir y comentar el sermón del pastor</small></span></button>
+  <button class="esp" disabled style="opacity:.6"><span class="em">🎶</span><span><b>Alabanzas</b><small>Próximamente: lista compartida para escuchar</small></span></button></div>`}));
+R.biblia=vista('Biblia',async id=>{const v=verBib();
+  if(!id){return{title:'Biblia',body:`<div class="pad">${selBib()}
+    <input id="bq" type="search" placeholder="Buscar una palabra o frase…" ${v.enlace?'disabled':''} style="margin-bottom:12px"><div id="bres"></div><div id="blis">
+    <div class="bt">ANTIGUO TESTAMENTO</div><div class="bgrid">${LIBROS.slice(0,39).map((b,i)=>`<button data-go="biblia/b${i}">${esc(b[0])}<small>${b[1]} cap.</small></button>`).join('')}</div>
+    <div class="bt">NUEVO TESTAMENTO</div><div class="bgrid">${LIBROS.slice(39).map((b,i)=>`<button data-go="biblia/b${i+39}">${esc(b[0])}<small>${b[1]} cap.</small></button>`).join('')}</div></div></div>`}}
+  const m=/^b(\d+)$/.exec(id);
+  if(m){const i=+m[1],b=LIBROS[i];if(!b)return{title:'Biblia',body:'<div class="pad"></div>'};
+    return{title:b[0],body:`<div class="pad">${selBib()}<div class="cgrid">${Array.from({length:b[1]},(_,k)=>v.enlace?`<a class="btn ghost" style="padding:14px 0;text-align:center" href="${enlaceBib(v,i,k+1)}" target="_blank" rel="noopener">${k+1}</a>`:`<button data-go="biblia/${i}-${k+1}">${k+1}</button>`).join('')}</div></div>`}}
+  const mm=/^(\d+)-(\d+)$/.exec(id);if(!mm)return{title:'Biblia',body:'<div class="pad"></div>'};
+  const i=+mm[1],c=+mm[2],b=LIBROS[i];BSEL.clear();
+  let libros;try{libros=await cargarBib(v.enlace?VERSIONES[0]:v)}catch(e){return{title:b[0]+' '+c,body:`<div class="pad">${selBib()}${empty('📖','Esta versión todavía no está cargada en la app.')}</div>`}}
+  const vs=(libros[i]||[])[c-1]||[];
+  const ant=c>1?`biblia/${i}-${c-1}`:i>0?`biblia/${i-1}-${LIBROS[i-1][1]}`:'',sig=c<b[1]?`biblia/${i}-${c+1}`:i<65?`biblia/${i+1}-1`:'';
+  return{title:`${b[0]} ${c}`,body:`<div class="pad">${selBib()}<div class="lec">${vs.map((t,k)=>`<p data-act="bSel" data-k="${k+1}"><sup>${k+1}</sup>${esc(t)}</p>`).join('')||'<p>Sin texto.</p>'}</div>
+    <div class="bnav"><button class="btn ghost" data-act="bCopiar" data-r="${esc(b[0]+' '+c)}">📋 Copiar</button><button class="btn ghost" data-act="bCompartir" data-r="${esc(b[0]+' '+c)}">📤 Compartir</button></div>
+    <p class="note-t" style="text-align:center">Toca los versículos para seleccionarlos.</p>
+    <div class="bnav">${ant?`<button class="btn" data-go="${ant}">◀ Anterior</button>`:''}${sig?`<button class="btn" data-go="${sig}">Siguiente ▶</button>`:''}</div></div>`}});
+A.bSel=(d,el)=>{const k=+d.k;if(BSEL.has(k)){BSEL.delete(k);el.classList.remove('sel')}else{BSEL.add(k);el.classList.add('sel')}};
+function textoSel(r){const ps=[...document.querySelectorAll('.lec p')].filter(p=>BSEL.has(+p.dataset.k));if(!ps.length)return '';
+  const ks=ps.map(p=>+p.dataset.k).sort((a,b)=>a-b);return `“${ps.map(p=>p.textContent.replace(/^\d+/,'')).join(' ').trim()}”\n— ${r}:${ks.length>1?ks[0]+'-'+ks[ks.length-1]:ks[0]} (${verBib().nombre.split(' (')[0]})`}
+A.bCopiar=async d=>{const t=textoSel(d.r);if(!t)return toast('Toca primero un versículo');try{await navigator.clipboard.writeText(t);toast('Copiado ✅')}catch(e){toast('No pude copiar')}};
+A.bCompartir=async d=>{const t=textoSel(d.r);if(!t)return toast('Toca primero un versículo');try{if(navigator.share)await navigator.share({text:t});else{await navigator.clipboard.writeText(t);toast('Copiado ✅')}}catch(e){}};
+document.addEventListener('input',async e=>{const t=e.target;if(t.id!=='bq')return;const q=t.value.trim().toLowerCase(),res=$('#bres'),lis=$('#blis');
+  if(q.length<3){res.innerHTML='';lis.style.display='';return}lis.style.display='none';
+  let libros;try{libros=await cargarBib(VERSIONES[0])}catch(_){res.innerHTML=empty('📖','Esta versión todavía no está cargada.');return}
+  const out=[];for(let i=0;i<libros.length&&out.length<40;i++)libros[i].forEach((cap,ci)=>cap.forEach((tx,vi)=>{if(out.length<40&&tx.toLowerCase().includes(q))out.push([i,ci+1,vi+1,tx])}));
+  res.innerHTML=out.length?out.map(([i,c,v,tx])=>`<button class="com" style="width:100%;text-align:left" data-go="biblia/${i}-${c}"><b>${esc(LIBROS[i][0])} ${c}:${v}</b><div>${esc(tx)}</div></button>`).join(''):empty('🔎','No encontré eso.')});
 
 /* ================= Eventos compartidos con el grupo ================= */
 const fechaOk=t=>/^\d{4}-\d{2}-\d{2}$/.test(t||'')?t:'';
