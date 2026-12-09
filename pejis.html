@@ -823,7 +823,7 @@ function seguir(a){quitar.forEach(f=>f());quitar=[];U=null;PIDE=null;PENDIENTES=
     refrescar()},e=>console.error(e)));
 }
 function refrescar(){const v=parse().v;
-  if(v==='sala'||v==='leer'||v==='walkie'||(v==='game'&&(G||SOLO)))return;
+  if(v==='sala'||v==='leer'||v==='cuestionario'||v==='walkie'||(v==='game'&&(G||SOLO)))return;
   if($('#modal').classList.contains('on'))return;
   const c=$('#cin');if(c&&c.value)return;
   render()}
@@ -1061,7 +1061,7 @@ async function filasNube(cont){
     return p?poster('or',T.or,p.id,seguro(p.photo),'🙏',p.text,(p.answered?'✅ Respondida · ':'')+'Pide '+nom(p.by),`data-go="peticion/${esc(p.id)}"`):poster('or',T.or,'or','','🙏','Compartí una petición','','data-act="cPeticion"')});
   poner('no',async()=>{const n=nuevos(await leer('notes','shared','==',true))[0];
     return n?poster('no',T.no,n.id,liviana(n.photo,800),seguro(n.photo)?'':'📒',n.title,(n.text?n.text.slice(0,90):nom(n.by)),`data-go="nota/${esc(n.id)}"`):poster('no',T.no,'no','','📒','Escribí la primera nota','','data-act="newNote"')});
-  poner('li',async()=>{const b=(await libros())[0];return b?poster('li',T.li,b.id,'','📖',b.title,b.author||b.pages+' páginas','data-go="libro"'):poster('li',T.li,'li','','📚','Pronto habrá un libro','','data-go="libro"')});
+  poner('li',async()=>{const b=(await libros())[0];return b?poster('li',T.li,b.id,seguro(b.cover),'📖',b.title,b.author||b.pages+' páginas','data-go="libro"'):poster('li',T.li,'li','','📚','Pronto habrá un libro','','data-go="libro"')});
   poner('mi',async()=>{const m=nuevos((await traerNombres()).filter(m=>m.status==='ok'))[0];
     return m?poster('mi',T.mi,m.id,fotoOk(PERFIL[m.id]&&PERFIL[m.id].photo),'😎',nom(m.id),(PERFIL[m.id]&&PERFIL[m.id].about)||'',`data-go="pejis/${esc(m.id)}"`):poster('mi',T.mi,'mi','','👥','Todavía no hay miembros','','data-go="members"')})}
 /* avanzan solas cada 5 segundos si nadie las toca */
@@ -1305,7 +1305,10 @@ const css3=document.createElement('style');css3.textContent=`
 .ncard h3{margin:0;font-size:20px}.ncard p{margin:6px 0;line-height:1.3;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
 .barra{height:12px;border-radius:8px;background:#d2e4d2;overflow:hidden;margin:6px 0}.barra i{display:block;height:100%;background:linear-gradient(90deg,var(--g3),var(--g2))}
 #hoja{overflow:auto;background:#fff;border-radius:10px;box-shadow:0 2px 10px #0002;min-height:300px}#hoja canvas{display:block;width:100%}#hoja.zoom canvas{width:200%}
-.mando{position:sticky;bottom:0;background:var(--bg);padding:10px 0 4px;margin-top:8px}`;
+.mando{position:sticky;bottom:0;background:var(--bg);padding:10px 0 4px;margin-top:8px}
+.portada{display:block;width:150px;max-width:60%;margin:0 auto 6px;border-radius:8px;box-shadow:0 6px 18px #0004}
+.poster[data-k=li] img{object-fit:contain;padding:38px 0 58px}
+.opq{display:block;width:100%;text-align:left;margin-top:10px;padding:13px;border-radius:14px;border:2px solid var(--g3);background:#fff;color:#17301b;font-size:15px}`;
 document.head.appendChild(css3);
 SOYJEFE=soyAdmin;
 
@@ -1348,20 +1351,22 @@ R.libro=vista('Libro del mes',async id=>{const[l]=await Promise.all([libros(),tr
   const subir=soyAdmin()?`<button class="btn ghost" data-act="lNuevo" style="margin-top:6px">${ic('add')} Subir libro en PDF</button>`:'';
   if(!b)return{title:'Libro del mes',body:`<div class="pad">${empty('📚','Todavía no hay libro del mes.')}${subir}</div>`};
   const lec=(await leer('reading','book','==',b.id)).sort((a,c)=>c.read-a.read),mia=lec.find(x=>x.by===U.user),p=pct(mia&&mia.read,b.pages);
-  return{title:'Libro del mes',body:`<div class="pad"><div class="card post" style="text-align:center"><div style="font-size:60px">📖</div><h3>${esc(b.title)}</h3>${b.author?`<div class="quien">${esc(b.author)}</div>`:''}<div class="quien">${+b.pages} páginas</div>
+  return{title:'Libro del mes',body:`<div class="pad"><div class="card post" style="text-align:center">${seguro(b.cover)?`<img class="portada" src="${esc(b.cover)}" alt="Portada">`:'<div style="font-size:60px">📖</div>'}<h3>${esc(b.title)}</h3>${b.author?`<div class="quien">${esc(b.author)}</div>`:''}<div class="quien">${+b.pages} páginas</div>
   <div style="font-size:30px;font-weight:800;color:var(--g1);margin-top:10px">${p}%</div>${barra(p)}<div class="quien">Leíste ${mia?+mia.read:0} de ${+b.pages}</div>
   <button class="btn" data-go="leer/${esc(b.id)}" style="margin-top:12px">${p===0?'Empezar a leer':p===100?'Volver a leer':'Seguir leyendo'} ▶</button></div>
+  ${await tarjetaCuestionario(b,mia)}
   <div class="card post"><b>👥 Cómo vamos</b>${lec.length?lec.map(x=>`<div class="com conf">${cara(x.by,34)}<div style="flex:1">${esc(nom(x.by))} · <b>${pct(x.read,b.pages)}%</b>${barra(pct(x.read,b.pages))}</div></div>`).join(''):'<p class="note-t">Nadie empezó todavía.</p>'}</div>
   ${l.length>1?`<div class="card post"><b>Otros libros</b>${l.filter(x=>x.id!==b.id).map(x=>`<button class="com" style="width:100%;text-align:left" data-go="libro/${esc(x.id)}">📕 ${esc(x.title)}</button>`).join('')}</div>`:''}
-  ${subir}${soyAdmin()?`<div style="height:10px"></div><button class="btn red" data-act="lBorrar" data-id="${esc(b.id)}" data-parts="${+b.parts}">Borrar este libro</button>`:''}</div>`}});
-A.lNuevo=()=>formu('Subir libro','lLibro','<label>Título<input name="title" required maxlength="100"></label><label>Autor<input name="author" maxlength="80"></label><label>Archivo PDF (hasta 20 MB)<input type="file" name="pdf" accept="application/pdf,.pdf" required></label>','Subir');
+  ${soyAdmin()?`<button class="btn" data-act="lEditar" data-id="${esc(b.id)}">🖼️ Portada y datos del libro</button><div style="height:10px"></div>`:''}${subir}${soyAdmin()?`<div style="height:10px"></div><button class="btn red" data-act="lBorrar" data-id="${esc(b.id)}" data-parts="${+b.parts}">Borrar este libro</button>`:''}</div>`}});
+A.lNuevo=()=>formu('Subir libro','lLibro','<label>Título<input name="title" required maxlength="100"></label><label>Autor<input name="author" maxlength="80"></label><label>Archivo PDF (hasta 20 MB)<input type="file" name="pdf" accept="application/pdf,.pdf" required></label><label>Foto de la portada (opcional)<input type="file" name="cover" accept="image/*"></label>','Subir');
 SUB.lLibro=f=>unaVez('libro',async()=>{const d=new FormData(f),file=d.get('pdf');
   if(!file||!file.size)throw new Error('Elegí el archivo PDF');if(file.size>20*1048576)throw new Error('El PDF pasa de 20 MB');
   toast('Revisando el PDF…',600000);const bytes=new Uint8Array(await file.arrayBuffer());
   let paginas;try{const doc=await abrirPdf(bytes.slice());paginas=doc.numPages;doc.destroy()}catch(e){console.error(e);throw new Error('No pude abrir ese PDF (¿tiene contraseña?)')}
+  const cover=await subirPortada(d.get('cover'));
   const id=uid(),parts=Math.ceil(bytes.length/TROZO);
   for(let i=0;i<parts;i++){toast(`Subiendo ${i+1} de ${parts}… no cierres la app`,600000);await F.setDoc(ref(`books/${id}/parts`,String(i)),{d:F.Bytes.fromUint8Array(bytes.slice(i*TROZO,(i+1)*TROZO))})}
-  await F.setDoc(ref('books',id),{title:d.get('title').trim(),author:d.get('author').trim(),pages:paginas,parts,by:U.user,t:Date.now()});
+  await F.setDoc(ref('books',id),{title:d.get('title').trim(),author:d.get('author').trim(),pages:paginas,parts,cover,by:U.user,t:Date.now()});
   closeModal();go('libro');render();toast('Libro publicado 📚')});
 A.lBorrar=d=>ask('¿Borrar este libro para todo el grupo?',()=>intentar(async()=>{await F.deleteDoc(ref('books',d.id));
   for(let i=0;i<+d.parts;i++)await F.deleteDoc(ref(`books/${d.id}/parts`,String(i)));go('libro');render();toast('Libro borrado')}));
@@ -1380,17 +1385,93 @@ async function pintarPagina(){const L=LIBRO,turno=++L.turno;pintarMando();marcad
   const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
   const h=$('#hoja');if(LIBRO!==L||turno!==L.turno||!h)return;h.innerHTML='';h.appendChild(c);h.scrollLeft=0}
 function marcarLeida(n){const L=LIBRO;if(n<=L.read)return;L.read=n;
-  F.setDoc(ref('reading',L.id+'_'+U.user),{by:U.user,book:L.id,read:n,t:Date.now()}).catch(e=>{console.error(e);toast('No se guardó tu avance: '+motivo(e),4000)})}
-A.lSig=()=>{const L=LIBRO;if(!L||!L.doc)return;marcarLeida(L.n);if(L.n<L.pages){L.n++;$('#view').scrollTop=0;pintarPagina().catch(console.error)}else{pintarMando();toast('¡Terminaste el libro! 🎉',3500);go('libro/'+L.id)}};
+  const s=tiempoPag(L.id,n);if(s){L.ms+=s;L.medidas++}
+  F.setDoc(ref('reading',L.id+'_'+U.user),{by:U.user,book:L.id,read:n,ms:L.ms,medidas:L.medidas,t:Date.now()}).catch(e=>{console.error(e);toast('No se guardó tu avance: '+motivo(e),4000)})}
+A.lSig=()=>{const L=LIBRO;if(!L||!L.doc)return;const hecha=L.n;marcarLeida(hecha);if(L.n<L.pages){L.n++;$('#view').scrollTop=0;pintarPagina().catch(console.error);avisoCapitulo(L,hecha).catch(console.error)}else{pintarMando();toast('¡Terminaste el libro! 🎉',3500);go('libro/'+L.id)}};
 A.lAnt=()=>{const L=LIBRO;if(L&&L.doc&&L.n>1){L.n--;$('#view').scrollTop=0;pintarPagina().catch(console.error)}};
 A.lZoom=()=>{const h=$('#hoja');if(h)h.classList.toggle('zoom')};
 R.leer=vista('Leer',async id=>{const b=await uno('books',id);if(!b)return{title:'Leer',body:empty('🤷','Ese libro ya no existe.')};
   const mio=await uno('reading',id+'_'+U.user);
   return{title:b.title,right:'<button data-act="lZoom">🔍</button>',body:`<div class="pad"><div class="qh" style="margin-bottom:8px"><span id="pag">Descargando el libro…</span></div><div id="hoja">${empty('⏳','Abriendo…')}</div>
   <div class="mando"><div id="avance"></div><div class="row"><button class="btn ghost" id="ant" data-act="lAnt">‹ Anterior</button><button class="btn" id="sig" data-act="lSig">Siguiente ›</button></div></div></div>`,
-  after:async()=>{const L=LIBRO={id,pages:b.pages,read:mio?mio.read:0,n:1,turno:0,doc:null},hoja=$('#hoja');
+  after:async()=>{const L=LIBRO={id,caps:capsDe(b),pages:b.pages,read:mio?mio.read:0,ms:mio&&mio.ms||0,medidas:mio&&mio.medidas||0,n:1,turno:0,doc:null},hoja=$('#hoja');
     L.n=Math.min(b.pages,Math.max(1,marcador(id)||L.read+1));
     try{L.doc=await abrirPdf(await bajarLibro(b));if(LIBRO===L&&hoja.isConnected)await pintarPagina()}catch(e){console.error(e);if(hoja.isConnected)hoja.innerHTML=empty('⚠️',esc(motivo(e)))}}}});
+
+/* ---- portada del libro ---- */
+async function subirPortada(file){if(!file||!file.size)return '';if(file.size>10*1048576)throw new Error('La foto pasa de 10 MB');
+  toast('Subiendo la portada…',600000);return (await subirArchivo(file,'photo',true)).url}
+A.lEditar=d=>intentar(async()=>{const b=await uno('books',d.id);if(!b)return;
+  formu('Portada y datos','lDatos',`<label>Título<input name="title" required maxlength="100" value="${esc(b.title)}"></label><label>Autor<input name="author" maxlength="80" value="${esc(b.author)}"></label><label>Foto de la portada<input type="file" name="cover" accept="image/*"></label>`,'Guardar',`data-id="${esc(b.id)}"`)});
+SUB.lDatos=f=>unaVez('datos',async()=>{const d=new FormData(f),cover=await subirPortada(d.get('cover'));
+  const o={title:d.get('title').trim(),author:d.get('author').trim()};if(cover)o.cover=cover;
+  await F.updateDoc(ref('books',f.dataset.id),o);closeModal();render();toast('Guardado ✅')});
+
+/* ---- tiempo con cada página abierta (máximo 10 min por página) ---- */
+const llaveT=(id,n)=>'pejisT_'+(U&&U.user)+'_'+id+'_'+n;
+const tiempoPag=(id,n)=>{try{return +localStorage.getItem(llaveT(id,n))||0}catch(e){return 0}};
+setInterval(()=>{const L=LIBRO;if(!L||!L.doc||document.hidden||parse().v!=='leer'||!$('#hoja canvas'))return;
+  try{localStorage.setItem(llaveT(L.id,L.n),Math.min(600000,tiempoPag(L.id,L.n)+1000))}catch(e){}},1000);
+
+/* ---- cuestionarios: por capítulo y final ---- */
+const CAPS=[{"t": "Repita lo obvio", "fin": 15, "q": [["¿A quién le escribe Pablo su última carta?", ["A Timoteo", "A Tito", "A Filemón", "A Silas"]], ["¿Desde dónde escribía Pablo esa carta?", ["Un calabozo romano", "Una casa en Éfeso", "Un barco rumbo a Roma", "Una posada en Corinto"]], ["¿Cuál era el mensaje central de Pablo?", ["La cruz, el evangelio", "Los dones espirituales", "El gobierno de la iglesia", "Las profecías del fin"]], ["Según 1 Corintios 2:2, ¿qué se propuso saber Pablo?", ["Solo a Jesucristo, y a éste crucificado", "Toda la ley de Moisés", "La sabiduría de los griegos", "Los misterios del cielo"]], ["¿Cómo dice Pablo que era antes, en 1 Timoteo 1:13?", ["Blasfemo, perseguidor e insolente", "Cobrador de impuestos y avaro", "Pescador sin estudios", "Indiferente y perezoso"]], ["¿En qué año dice el autor que Dios lo salvó?", ["1972", "1962", "1982", "1992"]], ["¿Cuántos años tenía su hijo Chad?", ["Nueve", "Cinco", "Doce", "Quince"]], ["¿Qué es lo más importante que el autor quiere enseñarle a su hijo?", ["Que es pecador y necesita la muerte sustituta de Cristo", "Que debe portarse bien para agradar a Dios", "Que debe leer toda la Biblia cada año", "Que debe servir como pastor"]], ["Según la frase de Orwell, ¿cuál es a veces el primer deber de los inteligentes?", ["Repetir lo obvio", "Buscar verdades nuevas", "Cuestionarlo todo", "Guardar silencio"]], ["¿Cuál es un síntoma de no estar centrado en la cruz?", ["Estar siempre a la caza de una nueva verdad o experiencia", "Hablar demasiado del evangelio", "Recordar con frecuencia el pasado", "Asombrarse de la misericordia"]]]}, {"t": "¿En qué está centrada su vida?", "fin": 19, "q": [["¿Qué mascota compró Alicia?", ["Un loro", "Un perro", "Un gato", "Un pez"]], ["¿Qué le faltaba a la mascota de Alicia?", ["Alimento", "Un columpio", "Un espejo", "Compañía"]], ["¿A qué se compara una vida cristiana sin el evangelio?", ["A morir de hambre en una jaula atestada", "A una casa sin techo", "A un barco sin timón", "A un árbol sin hojas"]], ["Según 1 Corintios 15, ¿qué es lo de primera importancia?", ["Que Cristo murió por nuestros pecados", "Que sirvamos en la iglesia", "Que oremos sin cesar", "Que prediquemos a las naciones"]], ["Según el autor, ¿qué significa apasionarse por el evangelio?", ["Pensar en él, hablar de él y gozarse en él, no solo predicarlo", "Solo predicarlo a otros", "Estudiar teología a nivel formal", "Participar en todas las actividades"]], ["¿Qué dos palabras de los anuncios solemos confundir como sinónimos?", ["Nuevo y superior", "Gratis y bueno", "Rápido y fácil", "Grande y mejor"]], ["¿Con qué relaciona D. A. Carson que la periferia desplace al centro?", ["Con la idolatría", "Con la ignorancia", "Con la pereza", "Con la madurez"]], ["¿Qué dice el autor de causas buenas como la familia o el ministerio?", ["Son buenas, pero no deben desplazar al evangelio", "Son pecado y hay que dejarlas", "Valen lo mismo que el evangelio", "Son el verdadero centro de la fe"]], ["¿Cuáles son las tres tendencias que nos alejan del evangelio?", ["Legalismo, condenación y subjetivismo", "Orgullo, pereza y temor", "Idolatría, duda y ansiedad", "Materialismo, apatía y condenación"]], ["Según Gálatas 6:14, ¿de qué quería jactarse Pablo?", ["De la cruz de nuestro Señor Jesucristo", "De sus sufrimientos", "De las iglesias que fundó", "De su conocimiento de la ley"]]]}, {"t": "Rompamos las reglas del legalismo", "fin": 27, "q": [["¿Cómo define el autor el legalismo?", ["Buscar el perdón y la aceptación de Dios obedeciéndole", "Tener normas más altas que otros", "Rechazar la música moderna", "Cumplir las fiestas judías"]], ["Según Schreiner, ¿en qué se origina el legalismo?", ["En la adoración propia", "En el miedo al mundo", "En la falta de estudio", "En las tradiciones familiares"]], ["¿Qué número de televisión usa el autor como ejemplo?", ["El girador de platos", "El malabarista de pelotas", "El mago de las cartas", "El equilibrista"]], ["¿En qué programa salía ese número?", ["El Show de Ed Sullivan", "El Show de Johnny Carson", "Plaza Sésamo", "El Show de Lucy"]], ["¿Cómo se llama el nuevo creyente del ejemplo?", ["Stuart", "Mike", "Jimmy", "Andrew"]], ["¿Qué hizo mal ese nuevo creyente?", ["Convirtió los medios de gracia en medios para ganar la gracia", "Dejó de leer la Biblia", "Nunca asistía a la iglesia", "Rechazó los consejos de sus amigos"]], ["¿Qué es la justificación?", ["Ser declarados justos delante de Dios", "El proceso de parecernos a Cristo", "La obra de Cristo dentro de nosotros", "El premio por las buenas obras"]], ["¿Qué es la santificación?", ["Un proceso de llegar a ser más como Cristo", "Un acto completo desde el primer momento", "Lo que nos gana el perdón", "Algo que solo ocurre en el cielo"]], ["¿Qué error comete el legalista?", ["Confunde la santificación con la justificación", "Niega que exista el pecado", "Cree que la gracia permite pecar", "Piensa que orar es inútil"]], ["¿Qué se propone recordar el autor al cerrar su Biblia?", ["Que la obra de Jesús, no la suya, es la base de su aceptación", "Que debe leer más al día siguiente", "Que Dios mide cuánto leyó", "Que tiene que contarlo a otros"]]]}, {"t": "Descargue la condenación", "fin": 33, "q": [["¿Qué tira cómica menciona el autor?", ["Cathy", "Mafalda", "Snoopy", "Garfield"]], ["¿Cómo llama la Biblia al «equipaje» que cargamos?", ["Condenación", "Tentación", "Aflicción", "Disciplina"]], ["¿Qué dice Romanos 8:1?", ["Ya no hay condenación para los que están unidos a Cristo Jesús", "Todos pecaron", "La paga del pecado es muerte", "Todo ayuda para bien"]], ["Según el autor, ¿la culpa constante promueve la santidad?", ["No, es todo lo contrario", "Sí, mantiene humilde al creyente", "Sí, si el pecado fue grave", "Solo en los nuevos creyentes"]], ["¿En casa de quién ocurrió la cena del relato?", ["De Simón el fariseo", "De Zaqueo", "De Marta", "De Mateo"]], ["¿Con qué secó o lavó la mujer los pies de Jesús, junto a sus lágrimas?", ["Con su cabello", "Con su manto", "Con una toalla", "Con un paño de lino"]], ["¿Por qué lloraba la mujer?", ["De gratitud, porque su culpa había desaparecido", "Porque se sentía condenada", "Porque la echaron de la casa", "Para pedir un milagro"]], ["¿Cómo NO se debe combatir la condenación por pecados pasados?", ["Prometiendo hacerlo mejor mañana", "Confesando el pecado", "Creyendo en la obra de Jesús", "Mirando a la cruz"]], ["Según el capítulo, ¿cómo se vence la condenación?", ["Confesando el pecado y creyendo que Jesús murió por él", "Olvidando lo que pasó", "Castigándose por un tiempo", "Comparándose con otros peores"]], ["¿Qué título dice que cada uno puede ponerse, como Pablo?", ["El peor de los pecadores", "El menor de los santos", "El siervo inútil", "El hijo perdido"]]]}, {"t": "Lo que siente contra lo que es real", "fin": 38, "q": [["Según Lloyd-Jones, ¿de dónde viene mucha de nuestra infelicidad?", ["De escucharnos en vez de hablarnos", "De no tener suficiente dinero", "De hablar demasiado", "De dormir poco"]], ["¿Qué debemos hablarnos a nosotros mismos?", ["La verdad de Dios y lo que logró en la cruz", "Frases positivas sobre nuestro valor", "Nuestros planes del día", "Los errores de ayer"]], ["¿Qué NO debemos dar a nuestras emociones?", ["La autoridad final", "Ningún lugar en la fe", "Atención alguna", "Expresión en la adoración"]], ["¿A quién se debe reservar esa autoridad?", ["A la Palabra de Dios", "Al corazón", "A la experiencia", "A la opinión de otros"]], ["¿Quién dijo «pensamos con nuestros sentimientos»?", ["Sinclair Ferguson", "Martín Lutero", "John Stott", "Jerry Bridges"]], ["¿Qué derramó el autor sobre su computadora?", ["Café", "Agua", "Jugo", "Té"]], ["¿Qué se arruinó además de la computadora?", ["Las notas de su sermón", "Su Biblia", "Su libro favorito", "Su chequera"]], ["¿A quién pidió ayuda el autor tras enojarse?", ["A su esposa Carolyn", "A su amigo Bob", "A su pastor", "A su hijo"]], ["Según Lutero, ¿dónde está la justicia de Cristo?", ["Fuera y encima de nosotros", "Dentro de nuestras emociones", "En nuestras buenas obras", "En nuestra voluntad"]], ["¿Cómo es el evangelio, según este capítulo?", ["Objetivo: no cambia con lo que sentimos", "Subjetivo: depende de cada persona", "Variable según las circunstancias", "Real solo cuando lo sentimos"]]]}, {"t": "El día centrado en la cruz", "fin": 50, "q": [["¿Qué dice el autor que es parte de su ritual diario?", ["Leer la página de deportes", "Correr por la mañana", "Tocar la guitarra", "Ver las noticias"]], ["¿Cómo llama Jerry Bridges al hábito diario recomendado?", ["Predicarse el evangelio a uno mismo", "Hacer un inventario interior", "Vivir por la ley", "Ayunar en secreto"]], ["¿A qué compara John Stott la cruz?", ["A una hoguera resplandeciente", "A un ancla", "A una puerta", "A un faro"]], ["¿Cuál NO es una de las cinco maneras prácticas?", ["Ayunar el evangelio", "Memorizar el evangelio", "Cantar el evangelio", "Estudiar el evangelio"]], ["¿Con qué se debe comenzar al memorizar la Escritura?", ["Con los versículos del evangelio", "Con las genealogías", "Con los Proverbios", "Con las profecías"]], ["¿Qué hace posible que nos acerquemos a Dios en oración?", ["La obra de Cristo en la cruz", "Nuestra constancia", "La cantidad de palabras", "Nuestro buen comportamiento"]], ["¿Qué canciones recomienda escoger?", ["Las centradas en la cruz", "Las más modernas", "Las que hablan de nuestras necesidades", "Las más alegres"]], ["¿Qué anima a escribir en una o dos páginas?", ["Su testimonio", "Un resumen de la Biblia", "Una lista de pecados ajenos", "Sus metas del año"]], ["¿En qué dos epístolas recomienda situarse?", ["Romanos y Gálatas", "Santiago y Judas", "Efesios y Filemón", "Hebreos y Tito"]], ["¿Qué necesitamos porque no podemos hacerlo solos?", ["Que el Espíritu Santo ilumine nuestro corazón", "Más fuerza de voluntad", "Un horario más estricto", "Un título en teología"]]]}, {"t": "Nunca lo pase por alto", "fin": 59, "q": [["¿Qué hacía el autor cuando escuchó el evangelio por primera vez?", ["Fumaba marihuana en su cuarto", "Escuchaba la radio", "Trabajaba en una librería", "Estaba en un culto"]], ["¿Cómo se llamaba el amigo que le habló de Jesús?", ["Bob", "Mike", "Chad", "Stuart"]], ["¿Dónde consiguió trabajo poco después de convertirse?", ["En una librería cristiana", "En una radio", "En una cafetería", "En un seminario"]], ["¿Para qué guarda libros de modas cristianas olvidadas?", ["Para recordar no pasar por alto el evangelio", "Para venderlos después", "Porque son sus favoritos", "Para enseñarlos en la iglesia"]], ["¿Cómo explica el autor la relación del evangelio con los demás temas?", ["Es el edificio donde se dan todas las clases", "Es la primera clase, que luego se deja", "Es una materia opcional", "Es el tema solo para nuevos"]], ["Según Efesios 4:32, ¿cómo debemos perdonar?", ["Como Dios nos perdonó en Cristo", "Solo si el otro lo pide", "Una vez que olvidemos", "Cuando sintamos hacerlo"]], ["¿Qué sustenta el verdadero cambio hacia la santidad?", ["Solo la gracia", "El fervor y el esfuerzo propio", "Las reglas estrictas", "El miedo al castigo"]], ["¿Dónde hallamos esperanza al sufrir?", ["Meditando en la cruz y en el Dios de la cruz", "Entendiendo la causa exacta", "Concentrándonos en el problema", "Esperando que pase el tiempo"]], ["¿Qué responde el autor cuando le preguntan cómo está?", ["Mejor de lo que merezco", "Bendecido y en victoria", "En la lucha", "Muy bien, gracias"]], ["Según el final del libro, ¿para quién es el evangelio?", ["Para incrédulos y también para cristianos", "Solo para los incrédulos", "Solo para los pastores", "Solo para recién convertidos"]]]}];
+const FINAL=20;
+const capsDe=b=>/cruzc[eé]ntrica/i.test(b.title)&&b.pages===62?CAPS:null;
+const nivel=p=>p>=90?'🏆 Excelente: leíste con mucha atención':p>=70?'👏 Muy bien: entendiste lo principal':p>=50?'🙂 Regular: se te escaparon cosas':'📖 Te conviene releerlo';
+/* cuenta para el récord si se midió casi todo el libro y con 20 s o más por página */
+const lecturaValida=(r,pags)=>!!r&&r.medidas>=pags*0.9&&r.ms/r.medidas>=20000;
+const duracion=ms=>{const m=Math.max(1,Math.round(ms/60000));return m<60?m+' min':Math.floor(m/60)+' h '+m%60+' min'};
+const azar=a=>{a=a.slice();for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a};
+/* 20 preguntas: 2 o 3 de cada capítulo, mezcladas. Se guardan como capítulo*100+número */
+function sortearFinal(){const dos=azar(CAPS.map((_,i)=>i))[0];
+  return azar(CAPS.flatMap((c,i)=>azar(c.q.map((_,n)=>n)).slice(0,i===dos?2:3).map(n=>i*100+n)))}
+const preg=n=>CAPS[Math.floor(n/100)].q[n%100];
+const idCap=(book,i)=>book+'_'+U.user+'_'+i;
+
+async function tarjetaCuestionario(b,mia){const caps=capsDe(b);if(!caps)return '';
+  const[todos,porCap]=await Promise.all([leer('quiz','book','==',b.id),leer('quizcap','book','==',b.id)]);
+  const finales=todos.filter(x=>x.qs),yo=finales.find(x=>x.by===U.user),leidas=mia?mia.read:0;
+  const filasCap=caps.map((c,i)=>{const x=porCap.find(y=>y.by===U.user&&y.cap===i),hecho=x&&x.answers.length>=c.q.length;
+    const der=hecho?`<b>${pct(x.score,c.q.length)}%</b>`:leidas>=c.fin?`<button class="si" data-go="cuestionario/${esc(b.id)}~${i}">${x?'Continuar':'Responder'}</button>`:'🔒';
+    return `<div class="com conf"><div style="flex:1;text-align:left">Cap. ${i+1}: ${esc(c.t)}</div><div class="acc">${der}</div></div>`}).join('');
+  const listos=finales.filter(x=>x.answers.length>=FINAL).sort((a,c)=>c.score-a.score||(c.valida-a.valida)||a.msLectura-c.msLectura);
+  const rapido=listos.filter(x=>x.valida&&x.score>=FINAL*0.7).sort((a,c)=>a.msLectura-c.msLectura)[0];
+  let mio;
+  if(yo&&yo.answers.length>=FINAL){const p=pct(yo.score,FINAL);
+    mio=`<div style="font-size:30px;font-weight:800;color:var(--g1)">${p}%</div><div>${yo.score} de ${FINAL} correctas</div><p><b>${nivel(p)}</b></p>`}
+  else if(leidas<b.pages)mio=`<p class="note-t">🔒 Se abre cuando termines de leer las ${+b.pages} páginas.</p>`;
+  else mio=`<p class="note-t">${FINAL} preguntas al azar de todos los capítulos. Tenés un solo intento.</p><button class="btn" data-go="cuestionario/${esc(b.id)}">${yo?'Continuar':'Empezar'} el cuestionario ▶</button>`;
+  return `<div class="card post"><b>📑 Preguntas por capítulo</b>${filasCap}</div>
+  <div class="card post" style="text-align:center"><b>📝 Cuestionario final</b>${mio}</div>${listos.length?`<div class="card post"><b>🏅 Récords</b>${rapido?`<p>⚡ Lector más veloz: <b>${esc(nom(rapido.by))}</b> · ${duracion(rapido.msLectura)}</p>`:''}${listos.map((x,i)=>`<div class="com conf"><b>${i+1}.</b> ${cara(x.by,34)}<div style="flex:1">${esc(nom(x.by))} · <b>${pct(x.score,FINAL)}%</b><div class="quien">${x.valida?'Leyó en '+duracion(x.msLectura):'Sin tiempo de lectura válido'}</div></div></div>`).join('')}</div>`:''}`}
+
+/* aviso al terminar un capítulo (una sola vez) */
+async function avisoCapitulo(L,pagina){if(!L.caps)return;const i=L.caps.findIndex(c=>c.fin===pagina);if(i<0)return;
+  const llave='pejisCap_'+idCap(L.id,i);try{if(localStorage.getItem(llave))return}catch(e){}
+  try{if(await uno('quizcap',idCap(L.id,i)))return}catch(e){console.warn(e)}
+  if(parse().v!=='leer'||LIBRO!==L)return;
+  try{localStorage.setItem(llave,'1')}catch(e){}
+  sheet(`🎉 Terminaste el capítulo ${i+1}`,`<p style="text-align:center"><b>${esc(L.caps[i].t)}</b><br>¿Querés responder las ${L.caps[i].q.length} preguntas de este capítulo?</p>
+  <button class="btn" data-act="qCap" data-go-id="${esc(L.id)}~${i}">✅ Responder ahora</button><div style="height:10px"></div><button class="btn ghost" data-act="closeModal">Al finalizar el libro</button>`)}
+A.qCap=d=>{closeModal();go('cuestionario/'+d.goId)};
+
+let EXAMEN=null;
+R.cuestionario=vista('Cuestionario',async clave=>{const[id,parte]=String(clave).split('~'),cap=parte===undefined?null:+parte;
+  const b=await uno('books',id),caps=b&&capsDe(b),title=cap===null?'Cuestionario final':'Capítulo '+(cap+1);
+  const aviso=(t,leer_)=>({title,body:`<div class="pad">${empty('📝',t)}<button class="btn" data-go="${leer_?'leer':'libro'}/${esc(id)}">${leer_?'Seguir leyendo ▶':'Volver al libro'}</button></div>`});
+  if(!caps||(cap!==null&&!caps[cap]))return aviso('Este libro no tiene cuestionario.');
+  const r=await uno('reading',id+'_'+U.user),necesita=cap===null?b.pages:caps[cap].fin;
+  if(!r||r.read<necesita)return aviso(cap===null?'Primero terminá de leer el libro.':'Primero terminá de leer ese capítulo.',true);
+  const donde=cap===null?['quiz',id+'_'+U.user]:['quizcap',idCap(id,cap)];
+  let x=await uno(...donde);if(x&&cap===null&&!x.qs)x=null;
+  if(!x){x={by:U.user,book:id,answers:[],score:0,t:Date.now()};
+    if(cap===null){Object.assign(x,{qs:sortearFinal(),msLectura:r.ms||0,valida:lecturaValida(r,b.pages)});await F.setDoc(ref(...donde),x)}else x.cap=cap}
+  const lista=cap===null?x.qs.map(preg):caps[cap].q,i=x.answers.length,tot=lista.length;
+  if(i>=tot)return aviso(`¡Terminaste! Sacaste <b>${pct(x.score,tot)}%</b> (${x.score} de ${tot}).<br>${nivel(pct(x.score,tot))}`,cap!==null&&r.read<b.pages);
+  EXAMEN={donde,x,i};
+  return{title,body:`<div class="pad"><div class="quien">Pregunta ${i+1} de ${tot}</div>${barra(pct(i,tot))}<div class="card post"><h3>${esc(lista[i][0])}</h3>${azar([0,1,2,3]).map(k=>`<button class="opq" data-act="qResp" data-k="${k}" data-i="${i}">${esc(lista[i][1][k])}</button>`).join('')}</div></div>`}});
+A.qResp=d=>unaVez('resp',async()=>{const E_=EXAMEN;if(!E_||+d.i!==E_.i)return;const k=+d.k;
+  const o={...E_.x,answers:[...E_.x.answers,k],score:E_.x.score+(k===0?1:0),t:Date.now()};delete o.id;
+  await F.setDoc(ref(...E_.donde),o);EXAMEN=null;await render();$('#view').scrollTop=0});
 
 /* ---- perfil: canción y película ---- */
 const PERIODO={semana:'de la semana',mes:'del mes','año':'del año'};
