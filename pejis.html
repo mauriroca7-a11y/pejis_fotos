@@ -1133,6 +1133,8 @@ ALSALIR=limpiarJuego;
 const claves=()=>[...SUBIDAS.map(x=>'u'+x.id),...DEF.map((_,i)=>'d'+i)];
 const dibujo=k=>{if(String(k)[0]==='d')return DEF[+String(k).slice(1)]||'❓';const x=SUBIDAS.find(s=>'u'+s.id===k);return x?`<img src="${esc(seguro(x.url))}" alt="">`:'🖼️'};
 const tiempo=ms=>{const s=ms/1000;return `${Math.floor(s/60)}:${(s%60).toFixed(1).padStart(4,'0')}`};
+let SN=1;
+const chipsS=()=>`<div style="font-weight:700;margin:4px 0">¿Cuántas partidas?</div><div class="chips" style="padding:4px 0">${[[1,'Una partida'],[2,'2 de 3'],[3,'3 de 5']].map(([n,t])=>`<button class="chip ${SN===n?'on':''}" data-act="mSerie" data-n="${n}">${t}</button>`).join('')}</div>`;
 const chipsN=act=>`<div style="font-weight:700;margin:4px 0">¿Cuántas imágenes?</div><div class="chips" style="padding:4px 0">${[6,8,10].map(n=>`<button class="chip ${MN===n?'on':''}" data-act="${act}" data-n="${n}">${n} (${n*2} cartas)</button>`).join('')}</div>`;
 const subirBtn=()=>activo()?`<label class="btn ghost" style="cursor:pointer">📷 Subir una imagen<input type="file" accept="image/*" data-mimg="1" hidden></label>`:'<p class="note-t">Entrá con tu usuario para subir imágenes y jugar con tus amigos.</p>';
 function oirImagenes(pintar){if(!activo())return pintar();
@@ -1147,7 +1149,7 @@ const casillas=(estado,act)=>`<div class="fotos">${claves().map(k=>{const q=esta
 /* ---- menú de la memoria ---- */
 const enLinea=()=>Object.keys(EN).filter(u=>u!==U.user&&Date.now()-EN[u]<75000);
 function menuMemoria(mias){const v=$('#mm');if(!v)return;const l=activo()?enLinea():[];
-  v.innerHTML=`${chipsN('mCuantas')}
+  v.innerHTML=`${chipsN('mCuantas')}${chipsS()}
   <button class="btn" data-act="mSolo">🧠 Jugar solo</button>
   <button class="btn ghost" data-go="game/records" style="margin-top:10px">🏆 Récords de juego</button>
   ${activo()?`<div class="sec"><h3>En línea ahora</h3></div>${mias.map(r=>`<button class="aviso" data-go="sala/${esc(r.id)}">▶ Volver a tu partida con ${esc(nom(r.host===U.user?r.guest:r.host))}</button>`).join('')}
@@ -1159,7 +1161,8 @@ async function vistaMemoria(){limpiarJuego();let mias=[];
     tics.push(setInterval(p,15000));traerNombres().then(p).catch(console.error);
     Promise.all(['host','guest'].map(c=>leer('rooms',c,'==',U.user))).then(r=>{mias=r.flat().filter(x=>['pick','play'].includes(x.status)&&Date.now()-x.t<36e5);p()}).catch(console.error)}}}
 A.mCuantas=d=>{MN=+d.n;render()};
-A.mInvitar=d=>unaVez('invitar',async()=>{const r=await nuevo('rooms',{host:U.user,guest:d.u,status:'invite',pairs:MN,picks:{},cards:[],found:{},open:[],turn:U.user});go('sala/'+r.id)});
+A.mSerie=d=>{SN=+d.n;render()};
+A.mInvitar=d=>unaVez('invitar',async()=>{const r=await nuevo('rooms',{host:U.user,guest:d.u,status:'invite',pairs:MN,need:SN,picks:{},cards:[],found:{},open:[],turn:U.user});go('sala/'+r.id)});
 
 /* ---- jugar solo ---- */
 A.mSolo=()=>go('game/solo');
@@ -1196,19 +1199,24 @@ function pintarSala(){const v=$('#mm');if(!v||!SALA)return;const r=SALA.data;if(
     v.innerHTML=`<div class="marca"><div class="on">Vos ${n(yo)}/${tope}</div><div>${esc(nom(otro))} ${n(otro)}/${tope}</div></div><p class="note-t">El primero que toca una imagen se la queda.</p>${subirBtn()}
     ${casillas(k=>picks[k]?(picks[k]===yo?['mia','Tuya']:['otra',nom(picks[k])]):null,'mTomar')}${salir}`;return}
   const pts=u=>Object.values(r.found).filter(x=>x===u).length/2,win=r.cards.length&&Object.keys(r.found).length===r.cards.length;
-  if(win&&pts(yo)>pts(otro)&&!SALA.contada){SALA.contada=true;sumarVictoria(SALA.id)}
-  const tablero=v.querySelector('.mem[data-n]'),llave=r.cards.join();
+  const ronda=r.round||1,kr=(r.serie||1)+'.'+ronda,h=(r.hist||[])[ronda-1];
+  if(win&&r.scored!==ronda&&SALA.finR!==kr){SALA.finR=kr;cambiar(cerrarRonda).catch(console.error)}
+  if(win&&h&&r.scored===ronda&&h.w===yo&&SALA.reg!==kr){SALA.reg=kr;guardarMarca('lt'+r.pairs,1,h.ms[yo],1,{rival:otro});if(r.over)sumarVictoria(SALA.id+'#'+(r.serie||1),otro)}
+  const tablero=v.querySelector('.mem[data-n]'),llave=(r.serie||1)+'.'+ronda+':'+r.cards.join();
   if(!win&&tablero&&tablero.dataset.n===llave){
-    const m=v.querySelectorAll('.marca>div');m[0].className=r.turn===yo?'on':'';m[0].textContent='Vos: '+pts(yo);m[1].className=r.turn===otro?'on':'';m[1].textContent=nom(otro)+': '+pts(otro);
+    const m=v.querySelectorAll('.marca>div');m[0].className=r.turn===yo?'on':'';m[0].innerHTML=caja(r,yo,'Vos',pts(yo));m[1].className=r.turn===otro?'on':'';m[1].innerHTML=caja(r,otro,esc(nom(otro)),pts(otro));
     v.querySelector('#turno').textContent=r.turn===yo?'👉 Tu turno':'Turno de '+nom(otro);
     r.cards.forEach((k,i)=>{const c=tablero.children[i],hecha=!!r.found[i],ver=hecha||r.open.includes(i),cl='carta '+(hecha?'hecha':ver?'':'tapa');
       if(c.className!==cl){const antes=!c.classList.contains('tapa');c.className=cl;if(antes!==ver)c.innerHTML=ver?dibujo(k):'✝'}});return}
   /* las fotos se descargan antes de que toque voltearlas */
   new Set(r.cards).forEach(k=>{const x=k[0]==='u'&&SUBIDAS.find(z=>'u'+z.id===k);if(x&&seguro(x.url))new Image().src=seguro(x.url)});
-  v.innerHTML=`<div class="marca"><div class="${!win&&r.turn===yo?'on':''}">Vos: ${pts(yo)}</div><div class="${!win&&r.turn===otro?'on':''}">${esc(nom(otro))}: ${pts(otro)}</div></div>
+  v.innerHTML=`${(r.need||1)>1?`<p style="text-align:center;margin:0 0 8px;font-weight:700">🏁 Mejor de ${(r.need||1)*2-1} · Partida ${ronda} · Vos ${(r.wins||{})[yo]||0} – ${esc(nom(otro))} ${(r.wins||{})[otro]||0}</p>`:''}<div class="marca"><div class="${!win&&r.turn===yo?'on':''}">${caja(r,yo,'Vos',pts(yo))}</div><div class="${!win&&r.turn===otro?'on':''}">${caja(r,otro,esc(nom(otro)),pts(otro))}</div></div>
   <p id="turno" style="text-align:center;font-weight:700;margin:0 0 10px">${win?'':r.turn===yo?'👉 Tu turno':'Turno de '+esc(nom(otro))}</p>
   <div class="mem" data-n="${esc(llave)}">${r.cards.map((k,i)=>carta(k,i,!!r.found[i],r.open.includes(i),'mCarta')).join('')}</div>
-  ${win?`<div class="big-s"><div class="e">${pts(yo)>pts(otro)?'🏆':pts(yo)<pts(otro)?'👏':'🤝'}</div><h2>${pts(yo)>pts(otro)?'¡Ganaste!':pts(yo)<pts(otro)?'Ganó '+esc(nom(otro)):'¡Empate!'}</h2></div>${fin}`:salir}`}
+  ${win?`<div class="big-s"><div class="e">${pts(yo)>pts(otro)?'🏆':pts(yo)<pts(otro)?'👏':'🤝'}</div><h2>${pts(yo)>pts(otro)?'¡Ganaste!':pts(yo)<pts(otro)?'Ganó '+esc(nom(otro)):'¡Empate!'}</h2>
+  ${(r.need||1)>1?`<p>Serie: Vos <b>${(r.wins||{})[yo]||0}</b> – ${esc(nom(otro))} <b>${(r.wins||{})[otro]||0}</b></p>`:''}
+  ${r.over&&(r.need||1)>1?`<p><b>${((r.wins||{})[yo]||0)>((r.wins||{})[otro]||0)?'🏆 ¡Ganaste la serie!':'Ganó la serie '+esc(nom(otro))}</b></p>`:''}
+  ${r.scored===ronda?`<button class="btn" data-act="${r.over?'mOtraSerie':'mSiguiente'}" style="margin-bottom:10px">${r.over?((r.need||1)>1?'🔁 Jugar otra serie':'🔁 Jugar otra vez'):'▶ '+((r.need||1)>1?'Siguiente partida':'Jugar otra vez')}</button>`:'<p class="note-t">Guardando resultado…</p>'}</div>${fin}`:salir}`}
 A.mTomar=d=>{const s=SALA,r=s&&s.data,k=d.k;if(!r||r.status!=='pick')return;const picks=conPend(r.picks),tope=r.pairs/2;
   if(picks[k]&&picks[k]!==U.user)return toast(`Esa ya la eligió ${nom(picks[k])}`);
   const poner=!picks[k];if(poner&&Object.values(picks).filter(x=>x===U.user).length>=tope)return toast(`Ya elegiste ${tope}`);
@@ -1217,24 +1225,41 @@ A.mTomar=d=>{const s=SALA,r=s&&s.data,k=d.k;if(!r||r.status!=='pick')return;cons
     await cambiar(x=>{tarde='';if(x.status!=='pick')return;const p={...x.picks};
       if(p[k]&&p[k]!==U.user){tarde=p[k];return}
       if(!poner)delete p[k];else{if(!p[k]&&Object.values(p).filter(v=>v===U.user).length>=x.pairs/2)return;p[k]=U.user}
-      const l=Object.keys(p);return l.length===x.pairs?{picks:p,status:'play',cards:shuffle([...l,...l]),found:{},open:[],turn:x.host}:{picks:p}});
+      const l=Object.keys(p);return l.length===x.pairs?{picks:p,status:'play',cards:shuffle([...l,...l]),found:{},open:[],turn:x.host,round:1,serie:1,scored:0,wins:{},hist:[],over:false,clock:{[x.host]:0,[x.guest]:0},since:Date.now(),fin:0}:{picks:p}});
     if(tarde)toast(`Esa ya la eligió ${nom(tarde)}`)}).catch(e=>{console.error(e);toast(motivo(e),4000)})
     .then(()=>{if(s.pend[k]===marca){delete s.pend[k];if(SALA===s)pintarSala()}})};
 function conPend(base){const p={...base},q=SALA&&SALA.pend||{};for(const k in q){if(p[k]&&p[k]!==U.user)continue;if(q[k].poner)p[k]=U.user;else delete p[k]}return p}
 /* en tu turno la carta se voltea al instante y se envía por detrás */
 A.mCarta=d=>{const s=SALA,r=s&&s.data,i=+d.i;if(!r||r.status!=='play'||r.turn!==U.user||r.open.length>1||r.open.includes(i)||r.found[i])return;
   const open=[...r.open,i],c=open.length===2&&r.cards[open[0]]===r.cards[open[1]]?{open:[],found:{...r.found,[open[0]]:U.user,[open[1]]:U.user}}:{open};
+  if(c.found&&Object.keys(c.found).length===r.cards.length)c.fin=Date.now();
   s.data={...r,...c};pintarSala();
   F.updateDoc(refSala(),c).catch(e=>{console.error(e);toast(motivo(e),4000)});revisarFallo()};
+/* reloj de ajedrez: el tiempo corre solo para quien tiene el turno */
+const pasa=x=>{const n=Date.now(),ck={...(x.clock||{})};ck[x.turn]=(ck[x.turn]||0)+Math.max(0,n-(x.since||n));return{turn:x.turn===x.host?x.guest:x.host,clock:ck,since:n}};
+const relojDe=(r,u)=>{const b=(r.clock||{})[u]||0,ronda=r.round||1,win=r.cards.length&&Object.keys(r.found).length===r.cards.length;
+  if(r.turn!==u||r.scored===ronda||r.status!=='play')return b;return b+Math.max(0,(win?(r.fin||Date.now()):Date.now())-(r.since||Date.now()))};
+const caja=(r,u,etq,n)=>`${etq}: ${n}<small data-ck="${esc(u)}" style="display:block;font-weight:600;color:var(--mu)">⏱ ${tiempo(relojDe(r,u))}</small>`;
+const cerrarRonda=x=>{const ronda=x.round||1;if(x.status!=='play'||x.scored===ronda||!x.cards.length||Object.keys(x.found).length!==x.cards.length)return null;
+  const p=u=>Object.values(x.found).filter(v=>v===u).length/2,n=Date.now(),ck={...(x.clock||{})};
+  ck[x.turn]=(ck[x.turn]||0)+Math.max(0,(x.fin||n)-(x.since||n));
+  const w=p(x.host)>p(x.guest)?x.host:p(x.guest)>p(x.host)?x.guest:null,wins={...(x.wins||{})};if(w)wins[w]=(wins[w]||0)+1;
+  return{scored:ronda,wins,clock:ck,hist:[...(x.hist||[]),{w,ms:{...ck}}],over:!!w&&wins[w]>=(x.need||1)}};
+const nuevaRonda=(x,reset)=>{const l=Object.keys(x.picks),round=reset?1:(x.round||1)+1;
+  return{round,cards:shuffle([...l,...l]),found:{},open:[],turn:round%2?x.host:x.guest,clock:{[x.host]:0,[x.guest]:0},since:Date.now(),fin:0,
+    ...(reset?{serie:(x.serie||1)+1,wins:{},hist:[],over:false,scored:0}:{})}};
+A.mSiguiente=()=>intentar(()=>cambiar(x=>x.status==='play'&&x.scored===(x.round||1)&&!x.over?nuevaRonda(x,false):null));
+A.mOtraSerie=()=>intentar(()=>cambiar(x=>x.status==='play'&&x.scored===(x.round||1)&&x.over?nuevaRonda(x,true):null));
 /* si las dos cartas no coinciden, se tapan y pasa el turno */
 function revisarFallo(){const r=SALA&&SALA.data;if(!r||r.status!=='play'||r.open.length!==2||SALA.espera)return;const s=SALA,par=r.open.join();
   const mio=r.turn===U.user;
   s.espera=setTimeout(()=>{s.espera=0;const x=SALA===s&&s.data;if(!x||x.open.join()!==par)return;
-    if(!mio){cambiar(y=>y.open.join()===par?{open:[],turn:y.turn===y.host?y.guest:y.host}:null).catch(console.error);return}
-    const c={open:[],turn:x.turn===x.host?x.guest:x.host};s.data={...x,...c};pintarSala();F.updateDoc(refSala(),c).catch(console.error)},mio?900:4000)}
+    if(!mio){cambiar(y=>y.open.join()===par?{open:[],...pasa(y)}:null).catch(console.error);return}
+    const c={open:[],...pasa(x)};s.data={...x,...c};pintarSala();F.updateDoc(refSala(),c).catch(console.error)},mio?900:4000)}
 A.mSalir=()=>ask('¿Cerrar esta partida?',()=>intentar(async()=>{await F.updateDoc(refSala(),{status:'no'});go('game/memory')}),'Salir');
 R.sala=vista('Partida en vivo',async id=>{limpiarJuego();
   return{title:'Memoria en vivo',body:'<div class="pad" id="mm"></div>',after:()=>{SALA={id,data:null};traerNombres().then(pintarSala).catch(console.error);
+    tics.push(setInterval(()=>{const r=SALA&&SALA.data;if(!r||r.status!=='play'||!r.cards)return;document.querySelectorAll('[data-ck]').forEach(e=>{e.textContent='⏱ '+tiempo(relojDe(r,e.dataset.ck))})},200));
     oirImagenes(pintarSala);
     subs.push(F.onSnapshot(refSala(),d=>{if(!SALA)return;const antes=SALA.data;SALA.data=d.exists()?d.data():{status:'no'};
       if(antes&&antes.open.join()!==SALA.data.open.join()){clearTimeout(SALA.espera);SALA.espera=0}
@@ -1258,22 +1283,24 @@ document.addEventListener('visibilitychange',()=>{if(!activo())return;if(documen
 
 /* ---- récords de la trivia ---- */
 const mejor=(a,b)=>a.score>b.score||(a.score===b.score&&a.ms<b.ms);
-async function guardarMarca(level,score,ms,tot){const nota=t=>{const x=$('#rec');if(x)x.textContent=t};
+async function guardarMarca(level,score,ms,tot,ex){const nota=t=>{const x=$('#rec');if(x)x.textContent=t};
   if(!activo())return nota('Entrá con tu usuario para guardar tu récord.');
-  const r=ref('records',level+'_'+U.user),n={by:U.user,level,score,ms:Math.round(ms),tot,t:Date.now()};
+  const r=ref('records',level+'_'+U.user),n={by:U.user,level,score,ms:Math.round(ms),tot,t:Date.now(),...ex};
   try{const d=await F.getDoc(r);if(d.exists()&&!mejor(n,d.data()))return nota(`Tu récord sigue en ${tiempo(d.data().ms)}`);
     await F.setDoc(r,n);nota('🏅 ¡Nuevo récord personal guardado!')}catch(e){console.error(e);nota('No pude guardar el récord: '+motivo(e))}}
 ALFIN=g=>guardarMarca(g.kind.startsWith('bible')?g.kind.slice(5):'pj',g.s,g.ms,g.qs.length);
 /* en vivo se cuentan las partidas ganadas */
-async function sumarVictoria(sala){try{const r=ref('records','live_'+U.user),d=await F.getDoc(r),x=d.exists()?d.data():null;if(x&&x.last===sala)return;
-  await F.setDoc(r,{by:U.user,level:'live',score:(x?x.score:0)+1,ms:0,last:sala,t:Date.now()})}catch(e){console.error(e)}}
-const TABLAS=[['1','📖','Trivia bíblica · Nivel 1'],['2','📖','Trivia bíblica · Nivel 2'],['3','📖','Trivia bíblica · Nivel 3'],['pj','🙌','Trivia Pejis'],['m6','🧠','Memoria · 6 parejas'],['m8','🧠','Memoria · 8 parejas'],['m10','🧠','Memoria · 10 parejas'],['live','⚔️','Memoria en vivo']];
+async function sumarVictoria(sala,rival){try{const r=ref('records','live_'+U.user),d=await F.getDoc(r),x=d.exists()?d.data():null;if(x&&x.last===sala)return;
+  const beat={...(x&&x.beat||{})};if(rival)beat[rival]=(beat[rival]||0)+1;
+  await F.setDoc(r,{by:U.user,level:'live',score:(x?x.score:0)+1,ms:0,last:sala,beat,t:Date.now()})}catch(e){console.error(e)}}
+const TABLAS=[['1','📖','Trivia bíblica · Nivel 1'],['2','📖','Trivia bíblica · Nivel 2'],['3','📖','Trivia bíblica · Nivel 3'],['pj','🙌','Trivia Pejis'],['m6','🧠','Memoria · 6 parejas'],['m8','🧠','Memoria · 8 parejas'],['m10','🧠','Memoria · 10 parejas'],['live','⚔️','Memoria en vivo · ganadas'],['lt6','⏱','Memoria en vivo · más rápido, 6 parejas'],['lt8','⏱','Memoria en vivo · más rápido, 8 parejas'],['lt10','⏱','Memoria en vivo · más rápido, 10 parejas']];
 const cssR=document.createElement('style');cssR.textContent=`.juego{margin-bottom:10px;overflow:hidden}.juego summary{display:flex;align-items:center;gap:12px;padding:14px;list-style:none;cursor:pointer}.juego summary::-webkit-details-marker{display:none}
 .juego .e{font-size:30px}.juego .m{flex:1;min-width:0}.juego .m b{display:block}.juego .m small{color:var(--mu)}.juego .ch{font-size:22px;color:var(--g2)}.juego[open] .ch{transform:rotate(90deg)}`;document.head.appendChild(cssR);
 let MARCAS=null;
 try{MARCAS=JSON.parse(localStorage.getItem('pejisMarcas'))}catch(e){}
 const marcaDe=r=>r.level==='live'?'🏆 '+(+r.score):'⏱ '+tiempo(r.ms);
-const detalleDe=r=>r.level==='live'?'Partidas ganadas':r.level[0]==='m'?+r.score+' parejas · solo':+r.score+'/'+(+r.tot||10)+' correctas';
+const quienBeat=r=>{const l=Object.entries(r.beat||{}).map(([u,n])=>`${nom(u)}${n>1?' ×'+n:''}`);return l.length?'Ganó a: '+l.join(', '):'Partidas ganadas'};
+const detalleDe=r=>r.level==='live'?quienBeat(r):r.level.startsWith('lt')?`Ganó a ${nom(r.rival)} · ${r.level.slice(2)} parejas`:r.level[0]==='m'?+r.score+' parejas · solo':+r.score+'/'+(+r.tot||10)+' correctas';
 function listaMarcas(abiertos=[]){
   const jugados=TABLAS.map(t=>({t,l:MARCAS.filter(r=>r.level===t[0]).sort((a,b)=>b.score-a.score||a.ms-b.ms)})).filter(x=>x.l.length);
   if(!jugados.length)return empty('🏆','Todavía nadie jugó. El primer récord aparece aquí.');
@@ -1558,87 +1585,100 @@ const cssW=document.createElement('style');cssW.textContent=`
 #habla{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:190px;height:190px;border-radius:50%;margin:14px auto;background:linear-gradient(160deg,var(--g3),var(--g1));color:#fff;font-weight:800;font-size:17px;box-shadow:0 8px 24px #0005;user-select:none}
 #habla span{font-size:62px}#habla.grabando{background:linear-gradient(160deg,#ff5a4d,#a3150c);animation:late 1s infinite}
 @keyframes late{50%{transform:scale(1.05)}}`;document.head.appendChild(cssW);
-const MAXW=30;
+const MAXW=90;
 let WK=null;
 const enWalkie=()=>!!(WK&&WK.on);
 const aqui=()=>Object.entries(WK&&WK.quien||{}).filter(([u,x])=>u!==U.user&&x.w&&Date.now()-x.t<75000).map(([u])=>u);
+/* una charla se manda en trocitos de 1 segundo; aquí se juntan para mostrarla como un solo audio */
+const mensajes=w=>{const g=new Map();[...w.lista].sort((a,b)=>a.t-b.t||(a.seq||0)-(b.seq||0)).forEach(a=>{const k=a.sid||a.id;let x=g.get(k);if(!x){x={id:a.id,by:a.by,t:a.t,secs:0,ids:[]};g.set(k,x)}x.ids.push(a.id);x.secs+=+a.secs||1});
+  return [...g.values()].sort((a,b)=>b.t-a.t)};
 function pintarW(){const v=$('#wk');if(!v||!WK)return;
   if(!WK.on){v.innerHTML=`${empty('🎙️','Conectate para hablar y escuchar a los Pejis.')}<button class="btn" data-act="wConectar">Conectarme</button><p class="note-t">Solo se escucha con esta pantalla abierta. Subí el volumen de tu celular.</p>`;return}
-  const l=aqui(),g=!!WK.rec;
-  v.innerHTML=`<p style="text-align:center;margin:0 0 4px">${l.length?'<span class="punto" style="display:inline-block"></span> Escuchando: <b>'+l.map(u=>esc(nom(u))).join(', ')+'</b>':'Nadie más está conectado ahora.'}</p>
-  <button id="habla" class="${g?'grabando':''}" data-act="wHablar"><span>${g?'⏺':'🎙️'}</span>${g?'Tocá para enviar':WK.enviando?'Enviando…':'Tocá para hablar'}</button>
+  const l=aqui(),g=!!WK.rec,oye=WK.oye&&Date.now()<WK.oyeHasta;
+  v.innerHTML=`<p style="text-align:center;margin:0 0 4px">${l.length?'<span class="punto" style="display:inline-block"></span> Conectados: <b>'+l.map(u=>esc(nom(u))).join(', ')+'</b>':'Nadie más está conectado ahora.'}</p>
+  <p style="text-align:center;margin:0;min-height:22px;font-weight:700;color:var(--g2)">${oye?'🔊 Hablando: '+esc(nom(WK.oye)):''}</p>
+  <button id="habla" class="${g?'grabando':''}" data-act="wHablar"><span>${g?'⏺':'🎙️'}</span>${g?'En vivo · tocá para terminar':'Tocá para hablar'}</button>
   <p style="text-align:center;margin:0;color:var(--mu)" id="wt">${g?'0 / '+MAXW+' s':''}</p>
-  ${g?'<div style="display:flex;justify-content:center"><button class="btn red sm" data-act="wCancelar">Cancelar</button></div>':''}
+  ${WK.err?`<p style="text-align:center;color:#b3261e;font-size:13px">⚠️ ${esc(WK.err)}</p>`:''}
   <div class="sec"><h3>Últimos audios</h3></div>
-  ${WK.lista.length?`<div class="card list">${WK.lista.slice(0,15).map(a=>`<button class="it" data-act="wOir" data-id="${esc(a.id)}">${cara(a.by,38)}<div class="m"><b>${a.by===U.user?'Vos':esc(nom(a.by))}</b><small>${new Date(+a.t).toTimeString().slice(0,5)} · ${+a.secs||1} s</small></div><b style="color:var(--g2)">${WK.suena===a.id?'🔊':'▶'}</b></button>`).join('')}</div>`:'<p class="note-t">Todavía no hay audios.</p>'}`}
-/* los audios que llegan suenan en fila, uno tras otro */
+  ${WK.lista.length?`<div class="card list">${mensajes(WK).slice(0,15).map(a=>`<button class="it" data-act="wOir" data-id="${esc(a.id)}" data-ids="${esc(a.ids.join(','))}">${cara(a.by,38)}<div class="m"><b>${a.by===U.user?'Vos':esc(nom(a.by))}</b><small>${new Date(+a.t).toTimeString().slice(0,5)} · ${Math.max(1,Math.round(a.secs))} s</small></div><b style="color:var(--g2)">${a.ids.includes(WK.suena)?'🔊':'▶'}</b></button>`).join('')}</div>`:'<p class="note-t">Todavía no hay audios.</p>'}`}
+/* mensajes viejos o tocados desde la lista: suenan en fila */
 function sonar(){const w=WK;if(!w||w.suena||w.rec||!w.cola.length)return;const a=w.cola.shift(),x=w.lista.find(y=>y.id===a);if(!x)return sonar();
   let url;try{url=URL.createObjectURL(new Blob([x.d.toUint8Array()],{type:/^audio\//.test(x.mime)?x.mime:'audio/webm'}))}catch(e){console.error(e);return sonar()}
   w.suena=a;pintarW();
   const fin=()=>{URL.revokeObjectURL(url);if(WK!==w||w.suena!==a)return;w.suena=null;pintarW();sonar()};
   w.audio.onended=fin;w.audio.onerror=()=>{toast('Este celular no pudo reproducir ese audio',3500);fin()};
   w.audio.src=url;w.audio.play().catch(e=>{console.warn(e);toast('Tocá el audio para escucharlo',3500);fin()})}
-A.wOir=d=>{const w=WK;if(!w||w.rec)return;w.audio.pause();w.suena=null;w.cola=[d.id];sonar()};
+A.wOir=d=>{const w=WK;if(!w||w.rec)return;w.audio.pause();w.suena=null;w.cola=(d.ids||d.id).split(',');sonar()};
+/* lo que dicen los demás se escucha casi al instante, trocito por trocito sin cortes */
+function programar(w,a){w.cadena=(w.cadena||Promise.resolve()).then(async()=>{
+    if(WK!==w||w.rec||!w.ctx)return;
+    const ab=a.d.toUint8Array().slice().buffer;
+    const buf=await new Promise((ok,mal)=>{const p=w.ctx.decodeAudioData(ab,ok,mal);p&&p.catch&&p.catch(mal)});
+    if(WK!==w||w.rec)return;
+    const ahora=w.ctx.currentTime,ini=Math.max(w.fin||0,ahora+0.06);if(ini-ahora>6)return;
+    const src=w.ctx.createBufferSource();src.buffer=buf;src.connect(w.ctx.destination);src.start(ini);w.fin=ini+buf.duration;
+    const dur=(w.fin-ahora)*1000;w.oye=a.by;w.oyeHasta=Date.now()+dur+300;pintarW();
+    setTimeout(()=>{if(WK===w&&Date.now()>=w.oyeHasta)pintarW()},dur+350)}).catch(e=>console.warn('no pude reproducir un trocito',e))}
 A.wConectar=()=>{const w=WK;if(!w||w.on)return;
   if(!window.MediaRecorder||!navigator.mediaDevices)return toast('Este navegador no permite grabar. Abrí PEJIS en Chrome.',5000);
-  w.on=true;
-  /* un sonido mudo con tu toque deja que los siguientes suenen solos */
+  w.on=true;w.err='';
+  try{w.ctx=new (window.AudioContext||window.webkitAudioContext)();w.ctx.resume&&w.ctx.resume()}catch(e){console.warn(e)}
   w.audio.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';w.audio.play().catch(()=>{});
   navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>{if(WK===w)w.luz=l;else l.release()}).catch(()=>{});
   latido();pintarW();
-  pedirMicro(w).catch(e=>{console.warn(e);if(WK===w)toast(e&&e.name==='NotAllowedError'?'Tenés que permitir el micrófono para hablar':'No pude usar el micrófono',5000)});
+  pedirMicro(w).catch(e=>{console.warn(e);if(WK===w){w.err=e&&e.name==='NotAllowedError'?'Permití el micrófono en los ajustes del navegador':'No pude usar el micrófono: '+(e&&e.name||'error');pintarW()}});
   let primera=true;const vistos=new Set();
   subs.push(F.onSnapshot(F.query(col('walkie'),F.where('t','>',Date.now()-36e5)),s=>{if(WK!==w)return;
     w.lista=nuevos(s.docs.map(d=>({...d.data(),id:d.id})));
-    w.lista.slice().reverse().forEach(a=>{if(vistos.has(a.id))return;vistos.add(a.id);if(!primera&&a.by!==U.user)w.cola.push(a.id)});
-    primera=false;pintarW();sonar()},e=>{console.error(e);toast(motivo(e),6000)}));
-  /* cada uno borra sus audios viejos */
+    w.lista.slice().reverse().forEach(a=>{if(vistos.has(a.id))return;vistos.add(a.id);if(primera||a.by===U.user)return;
+      if(a.sid)programar(w,a);else w.cola.push(a.id)});
+    primera=false;if(!w.rec)pintarW();sonar()},e=>{console.error(e);toast(motivo(e),6000)}));
   leer('walkie','by','==',U.user).then(l=>l.filter(a=>Date.now()-a.t>864e5).forEach(a=>F.deleteDoc(ref('walkie',a.id)).catch(console.warn))).catch(console.warn)};
 const microVivo=w=>!!(w.flujo&&w.flujo.getAudioTracks().some(t=>t.readyState==='live'));
 const escuchaMicro=(w,si)=>{if(w.flujo)w.flujo.getAudioTracks().forEach(t=>t.enabled=si)};
 function pedirMicro(w){if(microVivo(w))return Promise.resolve(w.flujo);
   if(!w.pidiendo)w.pidiendo=navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}}).then(f=>{
     if(WK!==w){f.getTracks().forEach(t=>t.stop());throw new Error('cerrado')}
-    w.flujo=f;if(!w.rec&&!w.abriendo)escuchaMicro(w,false);return f}).finally(()=>{w.pidiendo=null});
+    w.flujo=f;if(!w.rec)escuchaMicro(w,false);return f}).finally(()=>{w.pidiendo=null});
   return w.pidiendo}
-/* al salir de la app se suelta el micrófono y al volver se prepara otra vez */
+function pararHabla(w){clearInterval(w.corte);clearInterval(w.reloj);const r=w.rec;w.rec=null;
+  if(r&&r.state!=='inactive'){try{r.stop()}catch(e){console.warn(e)}}
+  setTimeout(()=>{if(WK===w&&!w.rec)escuchaMicro(w,false)},500);if(WK===w){pintarW();sonar()}}
 document.addEventListener('visibilitychange',()=>{const w=WK;if(!w||!w.on)return;
-  if(document.hidden){if(w.rec&&w.rec.state==='recording')w.rec.stop();else if(w.flujo){w.flujo.getTracks().forEach(t=>t.stop());w.flujo=null}}
-  else pedirMicro(w).catch(console.warn)});
+  if(document.hidden){if(w.rec)pararHabla(w);if(w.flujo){w.flujo.getTracks().forEach(t=>t.stop());w.flujo=null}}
+  else{pedirMicro(w).catch(console.warn);w.ctx&&w.ctx.resume&&w.ctx.resume()}});
 const FORMATOS=['audio/mp4;codecs=mp4a.40.2','audio/webm;codecs=opus','audio/webm','audio/mp4'];
-A.wHablar=async()=>{const w=WK;if(!w||!w.on||w.abriendo||w.enviando)return;
-  if(w.rec){w.rec.stop();return}
-  w.abriendo=true;
-  const boton=$('#habla');if(boton&&!microVivo(w))boton.innerHTML='<span>⏳</span>Preparando…';
-  try{const flujo=await pedirMicro(w);
-    if(WK!==w)return;
+/* cada trocito se sube en orden; si uno falla se avisa en pantalla */
+function enviarTrozo(w,blob,ms,sid,seq){
+  w.subida=(w.subida||Promise.resolve()).then(async()=>{const bytes=new Uint8Array(await blob.arrayBuffer());if(bytes.length<300)return;if(bytes.length>390000)throw new Error('El audio salió muy pesado');
+    const r=await Promise.race([nuevo('walkie',{mime:blob.type||'audio/webm',secs:Math.round(ms/100)/10,sid,seq,d:F.Bytes.fromUint8Array(bytes)}).then(()=>'ok'),new Promise(res=>setTimeout(()=>res('lento'),8000))]);
+    if(r==='ok'){if(w.err){w.err='';if(WK===w&&!w.rec)pintarW()}}else if(WK===w){w.err='Tu internet está lento, el audio llega con retraso';pintarW()}})
+  .catch(e=>{console.error(e);if(WK===w){w.err='No se envió: '+motivo(e);pintarW()}})}
+A.wHablar=async()=>{const w=WK;if(!w||!w.on||w.abriendo)return;
+  if(w.rec){pararHabla(w);return}
+  w.abriendo=true;w.err='';
+  try{if(w.ctx&&w.ctx.resume)w.ctx.resume();
+    const boton=$('#habla');if(boton&&!microVivo(w))boton.innerHTML='<span>⏳</span>Preparando…';
+    const flujo=await pedirMicro(w);if(WK!==w)return;
     escuchaMicro(w,true);
-    const mime=FORMATOS.find(m=>MediaRecorder.isTypeSupported(m))||'';
-    const rec=new MediaRecorder(flujo,{...(mime&&{mimeType:mime}),audioBitsPerSecond:24000}),trozos=[];let t0=Date.now();
-    w.audio.pause();w.suena=null;w.rec=rec;
-    const reloj_=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000),x=$('#wt');if(x)x.textContent=s+' / '+MAXW+' s';if(s>=MAXW&&rec.state==='recording')rec.stop()},250);
-    rec.ondataavailable=e=>{if(e.data.size)trozos.push(e.data)};
-    rec.onstop=async()=>{clearInterval(reloj_);if(WK!==w)return;
-      if(document.hidden){flujo.getTracks().forEach(t=>t.stop());w.flujo=null}else escuchaMicro(w,false);
-      const cancelado=rec.cancelado;w.rec=null;w.enviando=!cancelado;pintarW();
-      if(cancelado){sonar();return}
-      try{const blob=new Blob(trozos,{type:rec.mimeType||mime}),bytes=new Uint8Array(await blob.arrayBuffer());
-        if(!bytes.length)throw new Error('No se grabó nada');
-        if(bytes.length>390000)throw new Error('El audio salió muy pesado; hablá menos tiempo');
-        const envio=nuevo('walkie',{mime:blob.type||'audio/webm',secs:Math.max(1,Math.round((Date.now()-t0)/1000)),d:F.Bytes.fromUint8Array(bytes)});
-        envio.catch(console.warn);
-        const r=await Promise.race([envio.then(()=>'ok'),new Promise(res=>setTimeout(()=>res('lento'),10000))]);
-        toast(r==='ok'?'Enviado ✅':'Tu internet está lento, se está enviando…')}
-      catch(e){console.error(e);toast('No se envió: '+motivo(e),5000)}
-      w.enviando=false;if(WK===w){pintarW();sonar()}};
-    rec.onstart=()=>{t0=Date.now();if(WK===w&&w.rec===rec){pintarW();navigator.vibrate&&navigator.vibrate(40)}};
-    rec.start()}
-  catch(e){console.error(e);toast(e&&e.name==='NotAllowedError'?'Tenés que permitir el micrófono para hablar':'No pude usar el micrófono',5000)}
+    const mime=FORMATOS.find(m=>MediaRecorder.isTypeSupported(m))||'',sid=uid();let seq=0;
+    w.audio.pause();w.suena=null;
+    const nueva=()=>{let r;try{r=new MediaRecorder(flujo,{...(mime&&{mimeType:mime}),audioBitsPerSecond:24000})}catch(e){console.warn(e);r=new MediaRecorder(flujo)}
+      const tr=[],ini=Date.now(),n=seq++;r.ondataavailable=e=>{if(e.data.size)tr.push(e.data)};
+      r.onstop=()=>enviarTrozo(w,new Blob(tr,{type:r.mimeType||mime||'audio/webm'}),Date.now()-ini,sid,n);
+      r.start();return r};
+    const t0=Date.now();w.rec=nueva();
+    /* cada segundo se abre un trocito nuevo antes de cerrar el anterior, para no perder nada */
+    w.corte=setInterval(()=>{if(!w.rec)return;if(Date.now()-t0>=MAXW*1000){pararHabla(w);return}
+      try{const vieja=w.rec;w.rec=nueva();vieja.stop()}catch(e){console.error(e);w.err='El micrófono se cortó, tocá de nuevo para hablar';pararHabla(w)}},1000);
+    w.reloj=setInterval(()=>{const x=$('#wt');if(x)x.textContent=Math.floor((Date.now()-t0)/1000)+' / '+MAXW+' s'},250);
+    pintarW();navigator.vibrate&&navigator.vibrate(40)}
+  catch(e){console.error(e);w.err=e&&e.name==='NotAllowedError'?'Permití el micrófono en los ajustes del navegador':'No pude usar el micrófono: '+(e&&(e.name||e.message)||'error');pintarW()}
   finally{w.abriendo=false}};
-A.wCancelar=()=>{if(WK&&WK.rec){WK.rec.cancelado=true;WK.rec.stop()}};
-function cerrarWalkie(){const w=WK;if(!w)return;WK=null;
-  if(w.rec){w.rec.cancelado=true;try{w.rec.stop()}catch(e){}}
-  if(w.flujo)w.flujo.getTracks().forEach(t=>t.stop());w.audio.pause();if(w.luz)w.luz.release().catch(()=>{});if(w.on)latido()}
+function cerrarWalkie(){const w=WK;if(!w)return;WK=null;clearInterval(w.corte);clearInterval(w.reloj);
+  if(w.rec){try{w.rec.stop()}catch(e){}}
+  if(w.flujo)w.flujo.getTracks().forEach(t=>t.stop());w.audio.pause();if(w.ctx)w.ctx.close().catch(()=>{});if(w.luz)w.luz.release().catch(()=>{});if(w.on)latido()}
 R.walkie=vista('Walkie-talkie',async()=>{limpiarJuego();
   return{title:'Walkie-talkie',body:'<div class="pad" id="wk"></div>',after:()=>{cerrarWalkie();
     const w=WK={on:false,lista:[],cola:[],suena:null,quien:{},audio:new Audio()};
