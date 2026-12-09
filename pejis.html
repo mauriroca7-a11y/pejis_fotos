@@ -1503,6 +1503,7 @@ A.wConectar=()=>{const w=WK;if(!w||w.on)return;
   w.audio.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';w.audio.play().catch(()=>{});
   navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>{if(WK===w)w.luz=l;else l.release()}).catch(()=>{});
   latido();pintarW();
+  pedirMicro(w).catch(e=>{console.warn(e);if(WK===w)toast(e&&e.name==='NotAllowedError'?'Tenés que permitir el micrófono para hablar':'No pude usar el micrófono',5000)});
   let primera=true;const vistos=new Set();
   subs.push(F.onSnapshot(F.query(col('walkie'),F.where('t','>',Date.now()-36e5)),s=>{if(WK!==w)return;
     w.lista=nuevos(s.docs.map(d=>({...d.data(),id:d.id})));
@@ -1510,18 +1511,32 @@ A.wConectar=()=>{const w=WK;if(!w||w.on)return;
     primera=false;pintarW();sonar()},e=>{console.error(e);toast(motivo(e),6000)}));
   /* cada uno borra sus audios viejos */
   leer('walkie','by','==',U.user).then(l=>l.filter(a=>Date.now()-a.t>864e5).forEach(a=>F.deleteDoc(ref('walkie',a.id)).catch(console.warn))).catch(console.warn)};
+const microVivo=w=>!!(w.flujo&&w.flujo.getAudioTracks().some(t=>t.readyState==='live'));
+const escuchaMicro=(w,si)=>{if(w.flujo)w.flujo.getAudioTracks().forEach(t=>t.enabled=si)};
+function pedirMicro(w){if(microVivo(w))return Promise.resolve(w.flujo);
+  if(!w.pidiendo)w.pidiendo=navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}}).then(f=>{
+    if(WK!==w){f.getTracks().forEach(t=>t.stop());throw new Error('cerrado')}
+    w.flujo=f;if(!w.rec&&!w.abriendo)escuchaMicro(w,false);return f}).finally(()=>{w.pidiendo=null});
+  return w.pidiendo}
+/* al salir de la app se suelta el micrófono y al volver se prepara otra vez */
+document.addEventListener('visibilitychange',()=>{const w=WK;if(!w||!w.on)return;
+  if(document.hidden){if(w.rec&&w.rec.state==='recording')w.rec.stop();else if(w.flujo){w.flujo.getTracks().forEach(t=>t.stop());w.flujo=null}}
+  else pedirMicro(w).catch(console.warn)});
 const FORMATOS=['audio/mp4;codecs=mp4a.40.2','audio/webm;codecs=opus','audio/webm','audio/mp4'];
 A.wHablar=async()=>{const w=WK;if(!w||!w.on||w.abriendo||w.enviando)return;
   if(w.rec){w.rec.stop();return}
   w.abriendo=true;
-  try{const flujo=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
-    if(WK!==w){flujo.getTracks().forEach(t=>t.stop());return}
+  const boton=$('#habla');if(boton&&!microVivo(w))boton.innerHTML='<span>⏳</span>Preparando…';
+  try{const flujo=await pedirMicro(w);
+    if(WK!==w)return;
+    escuchaMicro(w,true);
     const mime=FORMATOS.find(m=>MediaRecorder.isTypeSupported(m))||'';
-    const rec=new MediaRecorder(flujo,{...(mime&&{mimeType:mime}),audioBitsPerSecond:24000}),trozos=[],t0=Date.now();
-    w.audio.pause();w.suena=null;w.rec=rec;w.flujo=flujo;
+    const rec=new MediaRecorder(flujo,{...(mime&&{mimeType:mime}),audioBitsPerSecond:24000}),trozos=[];let t0=Date.now();
+    w.audio.pause();w.suena=null;w.rec=rec;
     const reloj_=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000),x=$('#wt');if(x)x.textContent=s+' / '+MAXW+' s';if(s>=MAXW&&rec.state==='recording')rec.stop()},250);
     rec.ondataavailable=e=>{if(e.data.size)trozos.push(e.data)};
-    rec.onstop=async()=>{clearInterval(reloj_);flujo.getTracks().forEach(t=>t.stop());if(WK!==w)return;
+    rec.onstop=async()=>{clearInterval(reloj_);if(WK!==w)return;
+      if(document.hidden){flujo.getTracks().forEach(t=>t.stop());w.flujo=null}else escuchaMicro(w,false);
       const cancelado=rec.cancelado;w.rec=null;w.enviando=!cancelado;pintarW();
       if(cancelado){sonar();return}
       try{const blob=new Blob(trozos,{type:rec.mimeType||mime}),bytes=new Uint8Array(await blob.arrayBuffer());
@@ -1533,7 +1548,8 @@ A.wHablar=async()=>{const w=WK;if(!w||!w.on||w.abriendo||w.enviando)return;
         toast(r==='ok'?'Enviado ✅':'Tu internet está lento, se está enviando…')}
       catch(e){console.error(e);toast('No se envió: '+motivo(e),5000)}
       w.enviando=false;if(WK===w){pintarW();sonar()}};
-    rec.start();pintarW()}
+    rec.onstart=()=>{t0=Date.now();if(WK===w&&w.rec===rec){pintarW();navigator.vibrate&&navigator.vibrate(40)}};
+    rec.start()}
   catch(e){console.error(e);toast(e&&e.name==='NotAllowedError'?'Tenés que permitir el micrófono para hablar':'No pude usar el micrófono',5000)}
   finally{w.abriendo=false}};
 A.wCancelar=()=>{if(WK&&WK.rec){WK.rec.cancelado=true;WK.rec.stop()}};
