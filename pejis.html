@@ -1212,14 +1212,26 @@ ALFIN=g=>guardarMarca(g.kind.startsWith('bible')?g.kind.slice(5):'pj',g.s,g.ms,g
 /* en vivo se cuentan las partidas ganadas */
 async function sumarVictoria(sala){try{const r=ref('records','live_'+U.user),d=await F.getDoc(r),x=d.exists()?d.data():null;if(x&&x.last===sala)return;
   await F.setDoc(r,{by:U.user,level:'live',score:(x?x.score:0)+1,ms:0,last:sala,t:Date.now()})}catch(e){console.error(e)}}
-const TABLAS=[['1','Biblia 1'],['2','Biblia 2'],['3','Biblia 3'],['pj','Trivia Pejis'],['m6','Memoria 6'],['m8','Memoria 8'],['m10','Memoria 10'],['live','En vivo']];
-let NIV='1';
-A.mNivel=d=>{NIV=d.n;render()};
-const vistaRecords=vista('Récords de juego',async()=>{await traerNombres();const l=(await leer('records','level','==',NIV)).sort((a,b)=>b.score-a.score||a.ms-b.ms);
-  const mem=NIV[0]==='m',vivo=NIV==='live';
-  return{title:'Récords de juego',body:`<div class="chips" style="padding-top:12px">${TABLAS.map(n=>`<button class="chip ${NIV===n[0]?'on':''}" data-act="mNivel" data-n="${n[0]}">${n[1]}</button>`).join('')}</div><div class="pad" style="padding-top:0">
-  ${l.length?`<div class="card list">${l.map((r,i)=>`<div class="it"><b style="width:30px;text-align:center">${['🥇','🥈','🥉'][i]||i+1}</b>${cara(r.by,40)}<div class="m"><b>${esc(nom(r.by))}</b><small>${vivo?'Partidas ganadas':mem?+r.score+' parejas · solo':+r.score+'/'+(+r.tot||10)+' correctas'}</small></div><b style="color:var(--g2)">${vivo?'🏆 '+(+r.score):'⏱ '+tiempo(r.ms)}</b></div>`).join('')}</div>`:empty('🏆','Todavía no hay récords aquí.')}
-  <p class="note-t">${vivo?'Gana quien tiene más partidas ganadas en vivo.':mem?'Gana quien terminó en menos tiempo.':'Gana quien acierta más; si empatan, quien tardó menos.'}</p></div>`}});
+const TABLAS=[['1','📖','Trivia bíblica · Nivel 1'],['2','📖','Trivia bíblica · Nivel 2'],['3','📖','Trivia bíblica · Nivel 3'],['pj','🙌','Trivia Pejis'],['m6','🧠','Memoria · 6 parejas'],['m8','🧠','Memoria · 8 parejas'],['m10','🧠','Memoria · 10 parejas'],['live','⚔️','Memoria en vivo']];
+const cssR=document.createElement('style');cssR.textContent=`.juego{margin-bottom:10px;overflow:hidden}.juego summary{display:flex;align-items:center;gap:12px;padding:14px;list-style:none;cursor:pointer}.juego summary::-webkit-details-marker{display:none}
+.juego .e{font-size:30px}.juego .m{flex:1;min-width:0}.juego .m b{display:block}.juego .m small{color:var(--mu)}.juego .ch{font-size:22px;color:var(--g2)}.juego[open] .ch{transform:rotate(90deg)}`;document.head.appendChild(cssR);
+let MARCAS=null;
+try{MARCAS=JSON.parse(localStorage.getItem('pejisMarcas'))}catch(e){}
+const marcaDe=r=>r.level==='live'?'🏆 '+(+r.score):'⏱ '+tiempo(r.ms);
+const detalleDe=r=>r.level==='live'?'Partidas ganadas':r.level[0]==='m'?+r.score+' parejas · solo':+r.score+'/'+(+r.tot||10)+' correctas';
+function listaMarcas(abiertos=[]){
+  const jugados=TABLAS.map(t=>({t,l:MARCAS.filter(r=>r.level===t[0]).sort((a,b)=>b.score-a.score||a.ms-b.ms)})).filter(x=>x.l.length);
+  if(!jugados.length)return empty('🏆','Todavía nadie jugó. El primer récord aparece aquí.');
+  return jugados.map(({t,l})=>`<details class="card juego" data-j="${t[0]}" ${abiertos.includes(t[0])?'open':''}><summary><span class="e">${t[1]}</span><span class="m"><b>${t[2]}</b><small>🥇 ${esc(nom(l[0].by))} · ${marcaDe(l[0])}</small></span><span class="ch">›</span></summary>
+  <div class="list">${l.map((r,i)=>`<div class="it"><b style="width:28px;text-align:center">${['🥇','🥈','🥉'][i]||i+1}</b>${cara(r.by,38)}<div class="m"><b>${esc(nom(r.by))}</b><small>${detalleDe(r)}</small></div><b style="color:var(--g2)">${marcaDe(r)}</b></div>`).join('')}</div></details>`).join('')}
+function pintarMarcas(){const c=$('#marcas');if(!c||!MARCAS)return;c.innerHTML=listaMarcas([...c.querySelectorAll('details[open]')].map(d=>d.dataset.j))}
+async function pedirMarcas(){MARCAS=await leer('records');try{localStorage.setItem('pejisMarcas',JSON.stringify(MARCAS))}catch(e){}}
+const vistaRecords=vista('Récords de juego',async()=>({title:'Récords de juego',
+  body:`<div class="pad"><div id="marcas">${MARCAS?listaMarcas():empty('⏳','Cargando…')}</div></div>`,
+  after:()=>{const c=$('#marcas');
+    /* primero se muestra lo guardado; lo nuevo llega por detrás */
+    pedirMarcas().then(pintarMarcas).catch(e=>{console.error(e);if(!MARCAS&&c.isConnected)c.innerHTML=empty('⚠️',esc(motivo(e)))});
+    traerNombres().then(pintarMarcas).catch(console.error)}}));
 
 const juegoBase=R.game;
 R.game=async id=>{
