@@ -549,8 +549,8 @@ function lbShow(){const m=CUR.media[LB.i];if(!m)return closeLb();if(LB.url)URL.r
   <div class="st">${m.type==='photo'?`<img src="${src}" alt="">`:`<video src="${src}" controls playsinline autoplay></video>`}${LB.i>0?'<button class="nv" style="left:8px" data-act="lbPrev">‹</button>':''}${LB.i<CUR.media.length-1?'<button class="nv" style="right:8px" data-act="lbNext">›</button>':''}</div>`;$('#lb').classList.add('on');
   const im=$('#lb .st img');if(im)im.onclick=()=>{const c=$('#lb .st'),z=c.classList.toggle('zoom');if(z){c.scrollLeft=(c.scrollWidth-c.clientWidth)/2;c.scrollTop=(c.scrollHeight-c.clientHeight)/2}}}
 let LB={i:0,url:null};
-function closeLb(){$('#lb').classList.remove('on');$('#lb').innerHTML='';if(LB.url)URL.revokeObjectURL(LB.url);LB.url=null}
-(()=>{let x=null;const l=$('#lb');l.addEventListener('touchstart',e=>{x=e.touches[0].clientX},{passive:true});l.addEventListener('touchend',e=>{if(x==null)return;const dx=e.changedTouches[0].clientX-x;x=null;if($('#lb .zoom'))return;if(Math.abs(dx)<60)return;if(dx<0&&LB.i<CUR.media.length-1){LB.i++;lbShow()}else if(dx>0&&LB.i>0){LB.i--;lbShow()}})})();
+function closeLb(){LB.solo=false;$('#lb').classList.remove('on');$('#lb').innerHTML='';if(LB.url)URL.revokeObjectURL(LB.url);LB.url=null}
+(()=>{let x=null;const l=$('#lb');l.addEventListener('touchstart',e=>{x=e.touches[0].clientX},{passive:true});l.addEventListener('touchend',e=>{if(x==null)return;const dx=e.changedTouches[0].clientX-x;x=null;if($('#lb .zoom')||LB.solo)return;if(Math.abs(dx)<60)return;if(dx<0&&LB.i<CUR.media.length-1){LB.i++;lbShow()}else if(dx>0&&LB.i>0){LB.i--;lbShow()}})})();
 
 /* ================= Recuerdos (álbum de fotos y videos) ================= */
 /* Para compartir con todo el grupo, completar estos dos datos de Cloudinary */
@@ -1029,7 +1029,7 @@ A.cReset=d=>intentar(async()=>{if(d.s)await F.updateDoc(ref('resets',d.id),{stat
 
 /* ---------- Inicio, perfil y miembros ---------- */
 const antes={home:R.home,perfil:R.perfil,members:R.members};
-const poster=(k,tag,id,img,em,t,sub,attr)=>`<button class="poster" data-k="${k}" style="${fondo(id)}" ${attr}>${img?`<img src="${esc(img)}" alt="">`:`<span class="em">${em}</span>`}<span class="tag">${tag}</span><span class="in"><b>${esc(t)}</b><small>${esc(sub||'')}</small></span></button>`;
+const poster=(k,tag,id,img,em,t,sub,attr)=>`<button class="poster" data-k="${k}" style="${fondo(id)}" ${attr}>${img?(k==='li'?`<img class="bgb" src="${esc(img)}" alt=""><img class="cov" src="${esc(img)}" alt="">`:`<img src="${esc(img)}" alt="">`):`<span class="em">${em}</span>`}<span class="tag">${tag}</span><span class="in"><b>${esc(t)}</b><small>${esc(sub||'')}</small></span></button>`;
 const local=f=>/^data:image\//.test(f||'')?f:'';
 const T={ev:'📅 Evento',re:'📸 Recuerdos',or:'🙏 Oración',lu:'📍 Lugar',no:'📒 Nota',mi:'👥 Miembro',li:'📚 Libro del mes',ju:'🎮 Juegos'};
 /* una sola tira: lo último de cada sección */
@@ -1082,11 +1082,31 @@ R.home=async()=>{const o=await antes.home();let av_='';
   o.body=o.body.replace('<div class="pad">','<div class="pad">'+av_);
   o.after=filas;return o};
 function miCuenta(){return `<div class="card post"><div class="quien">usuario: <b>${esc(U.user)}</b>${soyAdmin()?' · 👑 Administrador':''}</div><div class="acc">${soyAdmin()?`<button class="si" data-go="admin">Solicitudes${PENDIENTES?' ('+PENDIENTES+')':''}</button>`:'<button data-act="cOlvide">🔑 Pedir cambio de contraseña</button>'}<button data-act="cSalir">Salir</button></div></div>`}
-function ficha(u){const p=PERFIL[u]||{};const cumple=p.bday?`${+p.bday.split('-')[2]} de ${MESL[+p.bday.split('-')[1]-1]}`:'';
-  return `<div class="card post" style="text-align:center"><div style="display:flex;justify-content:center;margin:10px 0">${cara(u,120)}</div><h3>${esc(nom(u))}</h3>
-  ${p.about?`<p>${esc(p.about)}</p>`:'<p style="color:var(--mu)">Sin descripción todavía.</p>'}
-  ${cumple?`<div>🎂 ${cumple}</div>`:''}${p.phone?`<div>📱 <a class="lnk" href="tel:${esc(p.phone)}">${esc(p.phone)}</a></div>`:''}
-  ${p.verse?`<p style="font-style:italic;color:var(--g1)">📖 ${esc(p.verse)}</p>`:''}${gustos(p)}</div>`}
+const cssP=document.createElement('style');cssP.textContent=`
+.pf{background:#fff;border-radius:22px;overflow:hidden;box-shadow:0 4px 16px #0002;margin-bottom:12px}
+.pf .ban{height:128px;position:relative;overflow:hidden;background:linear-gradient(135deg,var(--g1),var(--g3))}
+.pf .ban img{position:absolute;inset:-20px;width:calc(100% + 40px);height:calc(100% + 40px);object-fit:cover;filter:blur(14px) brightness(.7) saturate(1.2)}
+.pf .ban:after{content:"✝";position:absolute;right:16px;top:6px;font-size:58px;color:#fff3}
+.pf .who{margin-top:-64px;text-align:center;padding:0 16px 16px;position:relative}
+.pf .fo{display:inline-flex;background:none;padding:0;border-radius:50%}.pf .fo .av{margin:0;box-shadow:0 0 0 5px #fff,0 6px 16px #0004}
+.pf h2{margin:10px 0 2px;font-size:24px;color:var(--g1)}
+.pf .ac{color:var(--mu);margin:4px 0 10px;line-height:1.35}
+.pf .dat{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.pf .dat span,.pf .dat a{background:var(--g4);border-radius:20px;padding:7px 14px;font-weight:700;font-size:14px;color:var(--g1);text-decoration:none}
+.pf .ver{margin:14px 16px 0;padding:12px 14px;border-left:5px solid var(--g2);background:#f3f9f3;border-radius:0 14px 14px 0;font-style:italic;color:var(--g1)}
+.pf .gus{padding:6px 16px 16px}`;document.head.appendChild(cssP);
+function ficha(u){const p=PERFIL[u]||{},foto=fotoOk(p.photo);const cumple=p.bday?`${+p.bday.split('-')[2]} de ${MESL[+p.bday.split('-')[1]-1]}`:'';
+  const avatar=cara(u,124);
+  return `<div class="pf"><div class="ban">${foto?`<img src="${foto}" alt="">`:''}</div>
+  <div class="who">${foto?`<button class="fo" data-act="verFotoPerfil" data-u="${esc(u)}" aria-label="Ver foto grande">${avatar}</button>`:`<span class="fo">${avatar}</span>`}
+  <h2>${esc(nom(u))}</h2>
+  <div class="ac">${p.about?esc(p.about):'Sin descripción todavía.'}</div>
+  ${cumple||p.phone?`<div class="dat">${cumple?`<span>🎂 ${cumple}</span>`:''}${p.phone?`<a href="tel:${esc(p.phone)}">📱 ${esc(p.phone)}</a>`:''}</div>`:''}</div>
+  ${p.verse?`<div class="ver">📖 ${esc(p.verse)}</div>`:''}
+  <div class="gus">${gustos(p)}</div></div>`}
+A.verFotoPerfil=d=>{const f=fotoOk(PERFIL[d.u]&&PERFIL[d.u].photo);if(!f)return;LB.solo=true;
+  $('#lb').innerHTML=`<div class="bar"><button data-act="closeLb">${ic('close')}</button><span>${esc(nom(d.u))}</span></div><div class="st"><img src="${f}" alt=""></div>`;
+  $('#lb').classList.add('on');const im=$('#lb .st img');im.onclick=()=>{const c=$('#lb .st'),z=c.classList.toggle('zoom');if(z){c.scrollLeft=(c.scrollWidth-c.clientWidth)/2;c.scrollTop=(c.scrollHeight-c.clientHeight)/2}}};
 R.perfil=async()=>{if(!activo())return{title:'Mi perfil',body:`<div class="pad">${tarjetaCuenta()}</div>`};
   try{await traerNombres()}catch(e){console.error(e)}
   return{title:'Mi perfil',body:`<div class="pad">${tarjetaCuenta()}${ficha(U.user)}<button class="btn" data-act="cEditarPerfil" style="margin-bottom:12px">${ic('edit')} Editar mi perfil</button>${miCuenta()}</div>`}};
@@ -1334,7 +1354,8 @@ const css3=document.createElement('style');css3.textContent=`
 #hoja{overflow:auto;background:#fff;border-radius:10px;box-shadow:0 2px 10px #0002;min-height:300px}#hoja canvas{display:block;width:100%}#hoja.zoom canvas{width:200%}
 .mando{position:sticky;bottom:0;background:var(--bg);padding:10px 0 4px;margin-top:8px}
 .portada{display:block;width:150px;max-width:60%;margin:0 auto 6px;border-radius:8px;box-shadow:0 6px 18px #0004}
-.poster[data-k=li] img{object-fit:contain;padding:38px 0 58px}
+.poster .bgb{filter:blur(24px) brightness(.55) saturate(1.15);transform:scale(1.35);object-position:center!important}
+.poster .cov{inset:auto!important;left:50%!important;top:48px!important;width:auto!important;height:calc(100% - 118px)!important;object-fit:contain!important;transform:translateX(-50%);border-radius:4px;box-shadow:0 8px 22px #000a}
 .opq{display:block;width:100%;text-align:left;margin-top:10px;padding:13px;border-radius:14px;border:2px solid var(--g3);background:#fff;color:#17301b;font-size:15px}`;
 document.head.appendChild(css3);
 SOYJEFE=soyAdmin;
