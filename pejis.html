@@ -141,6 +141,7 @@ form input:focus,form select:focus,form textarea:focus{outline:2px solid var(--g
 #lb .nv{position:absolute;top:50%;width:46px;height:46px;margin-top:-23px;border-radius:50%;background:#0008;color:#fff;font-size:26px;display:flex;align-items:center;justify-content:center}
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#173a1d;color:#fff;padding:10px 18px;border-radius:24px;font-size:14px;z-index:99;opacity:0;pointer-events:none;transition:.25s;max-width:90%;text-align:center}
 #toast.on{opacity:1}
+#tirar{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:80;background:#fff;color:#157f2c;font-weight:700;font-size:13.5px;padding:8px 16px;border-radius:22px;box-shadow:0 3px 12px #0004;display:none;white-space:nowrap}#tirar.on{display:block}
 #splash{position:fixed;inset:0;z-index:200;background:linear-gradient(180deg,#0f7a2a,#074d16);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;transition:opacity .5s}
 #splash.off{opacity:0;pointer-events:none}
 #splash img{width:170px;height:170px;border-radius:50%;box-shadow:0 0 0 6px #fff,0 10px 30px #0006}
@@ -255,14 +256,26 @@ const ic=n=>`<svg class="ic" viewBox="0 0 24 24"><path d="${P[n]||''}"/></svg>`;
 /* ================= Base de datos (IndexedDB) ================= */
 let db;
 const STORES=['members','events','notes','places','trivia'];
-function openDB(){return new Promise((res,rej)=>{if(!window.indexedDB)return rej(new Error('sin IndexedDB'));const r=indexedDB.open('pejis',1);r.onupgradeneeded=()=>{const d=r.result;STORES.forEach(n=>d.createObjectStore(n,{keyPath:'id'}));const m=d.createObjectStore('media',{keyPath:'id'});m.createIndex('ev','eventId');d.createObjectStore('kv',{keyPath:'k'})};r.onsuccess=()=>{db=r.result;res()};r.onerror=()=>rej(r.error)})}
+function openDB(){return new Promise((res,rej)=>{if(!window.indexedDB)return rej(new Error('sin IndexedDB'));
+  const lim=setTimeout(()=>rej(new Error('La memoria del navegador no responde')),4000);
+  const r=indexedDB.open('pejis',1);r.onupgradeneeded=()=>{const d=r.result;STORES.forEach(n=>d.createObjectStore(n,{keyPath:'id'}));const m=d.createObjectStore('media',{keyPath:'id'});m.createIndex('ev','eventId');d.createObjectStore('kv',{keyPath:'k'})};
+  r.onsuccess=()=>{clearTimeout(lim);db=r.result;db.onclose=()=>{db=null};db.onversionchange=()=>{db.close();db=null};res()};r.onerror=()=>{clearTimeout(lim);rej(r.error)}})}
 const rq=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 const st=(n,w)=>db.transaction(n,w?'readwrite':'readonly').objectStore(n);
-const dbAll=n=>rq(st(n).getAll());
-const dbPut=(n,o)=>rq(st(n,1).put(o));
-const dbDel=(n,id)=>rq(st(n,1).delete(id));
-const dbClear=n=>rq(st(n,1).clear());
-const mediaOf=id=>rq(st('media').index('ev').getAll(id));
+/* si el celular cortó la conexión con su memoria, se vuelve a abrir y se intenta otra vez */
+async function conDB(fn){try{if(!db)await openDB();return await fn()}catch(e){console.warn(e);await openDB();return await fn()}}
+const escribir=(n,fn)=>conDB(()=>new Promise((res,rej)=>{const t=db.transaction(n,'readwrite');t.oncomplete=()=>res();t.onerror=t.onabort=()=>rej(t.error||new Error('No se pudo escribir'));fn(t.objectStore(n))}));
+/* copia de reserva para cuando esa memoria falla */
+const llaveDe=(n,o)=>n==='kv'?o.k:o.id;
+const reserva=n=>{try{return JSON.parse(localStorage.getItem('pejisResp_'+n))||{}}catch(e){return{}}};
+const guardaReserva=(n,x)=>{if(Object.keys(x).length)localStorage.setItem('pejisResp_'+n,JSON.stringify(x));else localStorage.removeItem('pejisResp_'+n)};
+async function dbAll(n){let l=[];try{l=await conDB(()=>rq(st(n).getAll()))}catch(e){console.error(e)}
+  const x=reserva(n);return l.filter(o=>!(llaveDe(n,o) in x)).concat(Object.values(x).filter(Boolean))}
+async function dbPut(n,o){try{await escribir(n,s=>s.put(o));const x=reserva(n);if(llaveDe(n,o) in x){delete x[llaveDe(n,o)];guardaReserva(n,x)}}
+  catch(e){console.error(e);if(n==='media')throw e;const x=reserva(n);x[llaveDe(n,o)]=o;guardaReserva(n,x)}}
+async function dbDel(n,id){const x=reserva(n);try{await escribir(n,s=>s.delete(id));delete x[id]}catch(e){console.error(e);x[id]=null}guardaReserva(n,x)}
+const dbClear=async n=>{localStorage.removeItem('pejisResp_'+n);await escribir(n,s=>s.clear())};
+const mediaOf=id=>conDB(()=>rq(st('media').index('ev').getAll(id))).catch(e=>(console.error(e),[]));
 const S={members:[],events:[],notes:[],places:[],trivia:[],set:{}};
 async function load(){for(const k of STORES)S[k]=await dbAll(k);S.set={};(await dbAll('kv')).forEach(x=>S.set[x.k]=x.v)}
 const setKV=(k,v)=>{S.set[k]=v;return dbPut('kv',{k,v})};
@@ -277,7 +290,7 @@ const b2d=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f
 const NAVS=[['home','Inicio','home'],['events','Eventos','cal'],['+'],['games','Juegos','game'],['perfil','Perfil','person']];
 const parse=()=>{const h=location.hash.replace(/^#\/?/,'').split('/');return{v:h[0]||'home',id:h[1]||null}};
 const go=p=>{location.hash='#/'+p};
-let urls=[],TURNO=0,RUTA='',SOYJEFE=()=>false;
+let urls=[],TURNO=0,RUTA='',SOYJEFE=()=>false,PERSONA=null,QUIENES=null;
 async function render(){
   const mio=++TURNO,{v,id}=parse();closeDrawer();G=null;
   const otra=RUTA!==location.hash;RUTA=location.hash;
@@ -354,7 +367,7 @@ R.events=async()=>{
 
 R.event=async id=>{
   const e=byId(S.events,id);if(!e)return{title:'Evento',body:empty('🤷','No encontré ese evento.')};
-  const att=(e.att||[]).map(i=>byId(S.members,i)).filter(Boolean);
+  const att=(e.att||[]).map(i=>PERSONA?PERSONA(i):byId(S.members,i)).filter(Boolean);
   return{title:'Evento',right:`<button data-act="editEvent" data-id="${id}">${ic('edit')}</button>`,
   body:`<div class="hero" style="${fondo(e.id)}">${e.cover?`<img src="${e.cover}" alt="">`:'<div class="ph">🙌</div>'}</div>
   <div class="card up"><h2>${esc(e.title)}</h2>
@@ -450,13 +463,13 @@ function memberForm(m={}){TMP={};sheet(m.id?'Editar Peji':'Añadir Peji',`<form 
  <label>Dato curioso / notas<textarea name="note" style="min-height:80px">${esc(m.note)}</textarea></label>
  <label>Insignia<select name="badge"><option value="">Ninguna</option><option value="crown" ${m.badge==='crown'?'selected':''}>👑 Corona</option><option value="heart" ${m.badge==='heart'?'selected':''}>❤️ Corazón</option><option value="star" ${m.badge==='star'?'selected':''}>⭐ Estrella</option></select></label>
  <div class="row" style="margin-top:16px">${m.id?`<button type="button" class="btn red" data-act="delMember" data-id="${m.id}">Eliminar</button>`:''}<button class="btn">Guardar</button></div></form>`)}
-function eventForm(e={}){TMP={};const att=e.att||[];sheet(e.id?'Editar evento':'Nuevo evento',`<form data-form="event" data-id="${e.id||''}">
+function eventForm(e={}){TMP={};const att=e.att||[];sheet(e.id?'Editar evento':'Nuevo evento',`<form data-form="event" novalidate data-id="${e.id||''}">
  <div id="pv">${e.cover?`<img class="prev" src="${e.cover}" alt="">`:''}</div><label class="btn ghost sm" style="cursor:pointer">📷 Foto de fondo<input type="file" accept="image/*" hidden data-pick="event"></label>
  <label>Nombre del evento<input name="title" required maxlength="80" placeholder="Campamento Pejis 2026" value="${esc(e.title)}"></label>
  <div class="row"><label>Desde<input type="date" name="start" required value="${esc(e.start||today())}"></label><label>Hasta<input type="date" name="end" value="${esc(e.end)}"></label></div>
  <label>Lugar<input name="place" maxlength="80" value="${esc(e.place)}"></label>
  <label>Descripción / diario<textarea name="desc">${esc(e.desc)}</textarea></label>
- ${S.members.length?`<label>¿Quiénes fueron?</label><div class="checks">${S.members.map(m=>`<label><input type="checkbox" name="att" value="${m.id}" ${att.includes(m.id)?'checked':''}>${esc(m.name)}</label>`).join('')}</div>`:''}
+ ${(QUIENES?QUIENES():S.members).length?`<label>¿Quiénes van?</label><div class="checks">${(QUIENES?QUIENES():S.members).map(m=>`<label><input type="checkbox" name="att" value="${esc(m.id)}" ${att.includes(m.id)?'checked':''}>${esc(m.name)}</label>`).join('')}</div>`:''}
  <div class="row" style="margin-top:16px">${e.id?`<button type="button" class="btn red" data-act="delEvent" data-id="${e.id}">Eliminar</button>`:''}<button class="btn">Guardar</button></div></form>`)}
 function noteForm(n={},author=''){const au=n.author||author||S.set.me||'';sheet(n.id?'Editar nota':'Nueva nota',`<form data-form="note" data-id="${n.id||''}">
  <label>Título<input name="title" required maxlength="80" value="${esc(n.title)}"></label>
@@ -692,7 +705,9 @@ const A={
 document.addEventListener('click',e=>{
   const g=e.target.closest('[data-go]');if(g){e.preventDefault();const p=g.dataset.go;if(location.hash==='#/'+p)render();else go(p);return}
   const t=e.target.closest('[data-act]');if(t){const f=A[t.dataset.act];f&&f(t.dataset,t,e)}});
-document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,h=SUB[f.dataset.form];h&&h(f)});
+document.addEventListener('invalid',e=>{const t=e.target,l=t.closest('label'),n=(l&&l.firstChild&&l.firstChild.textContent||t.placeholder||'un dato').trim();
+  clearTimeout(window.faltaT);if(!window.faltaYa){window.faltaYa=1;toast('Falta completar: '+n,4000);t.scrollIntoView({block:'center'})}window.faltaT=setTimeout(()=>{window.faltaYa=0},300)},true);
+document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,h=SUB[f.dataset.form];h&&Promise.resolve().then(()=>h(f)).catch(x=>{console.error(x);toast('No se pudo guardar: '+(x&&x.message||x),6000)})});
 document.addEventListener('change',async e=>{const t=e.target;
   if(t.name==='map'){ponerMapa(t.value.trim());return}
   if(t.id==='fr'){const fs=[...t.files];t.value='';subirRecuerdos(fs)}
@@ -704,13 +719,30 @@ document.addEventListener('change',async e=>{const t=e.target;
     $('#pv').innerHTML=k==='event'?`<img class="prev" src="${u}" alt="">`:k==='member'?av({photo:u,badge:''},84):`<img src="${u}" style="width:84px;height:84px;border-radius:14px;object-fit:cover" alt="">`}catch(_){toast('No pude leer esa imagen')}}});
 window.addEventListener('hashchange',()=>{closeLb();if(ALSALIR)ALSALIR();render()});
 
+/* ---- deslizar hacia abajo para actualizar ---- */
+(()=>{const v=$('#view'),a=document.createElement('div');a.id='tirar';document.body.appendChild(a);
+  let y=null,x=0,d=0;
+  const libre=()=>{const h=location.hash;return !$('#modal.on')&&!$('#drawer.on')&&!$('#lb.on')&&!/#\/(sala|leer|game\/(solo|bible|pejis|memory))/.test(h)};
+  const soltar=()=>{y=null;d=0;a.className=''};
+  v.addEventListener('touchstart',e=>{soltar();if(e.touches.length===1&&v.scrollTop<=0&&libre()){y=e.touches[0].clientY;x=e.touches[0].clientX}},{passive:true});
+  v.addEventListener('touchmove',e=>{if(y==null)return;const dy=e.touches[0].clientY-y,dx=Math.abs(e.touches[0].clientX-x);
+    if(v.scrollTop>0||dy<=0||dx>Math.abs(dy)){d=0;a.className='';return}
+    d=dy;if(d>20){a.className='on';a.textContent=d>110?'↻ Soltá para actualizar':'↓ Deslizá para actualizar'}},{passive:true});
+  v.addEventListener('touchend',async()=>{if(y==null||d<=110)return soltar();y=null;a.textContent='⏳ Actualizando…';
+    try{sessionStorage.setItem('pejisSinPortada','1')}catch(e){}
+    try{await Promise.race([fetch(location.pathname,{cache:'reload'}),new Promise(r=>setTimeout(r,4000))])}catch(e){}
+    location.reload()});
+  v.addEventListener('touchcancel',soltar);
+})();
+
 /* ================= Inicio ================= */
 (async()=>{
   const t0=Date.now();
   try{await openDB();await load();navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}
-  catch(e){$('#view').innerHTML=empty('⚠️','Este navegador no permite guardar datos (IndexedDB).<br>Ábrela en Chrome o Safari normal, no en modo privado.')}
-  if(db)await render();
-  setTimeout(()=>{$('#splash').classList.add('off');setTimeout(()=>$('#splash').remove(),600)},Math.max(0,1600-(Date.now()-t0)));
+  catch(e){console.error(e);try{await load()}catch(x){console.error(x)}toast('Este navegador tiene problemas para guardar. Abrí PEJIS en Chrome, sin modo incógnito.',8000)}
+  await render();
+  let rapido=false;try{rapido=!!sessionStorage.getItem('pejisSinPortada');sessionStorage.removeItem('pejisSinPortada')}catch(e){}
+  if(rapido)$('#splash').remove();else setTimeout(()=>{$('#splash').classList.add('off');setTimeout(()=>$('#splash').remove(),600)},Math.max(0,1600-(Date.now()-t0)));
 })();
 </script>
 <script type="module">
@@ -1005,7 +1037,7 @@ function filas(){const cont=$('#filas');if(!cont)return;
   const espera=k=>activo()?poster(k,T[k],k,'','⏳','Cargando…','','data-act="nada"'):poster(k,T[k],k,'','👋','Entrá para ver lo del grupo','','data-go="perfil"');
   const juego=[['bible','📖','Trivia Bíblica'],['pejis','❓','Trivia Pejis'],['memory','🃏','Memory Pejis']][dayN()%3];
   cont.innerHTML=`<div class="fila">${
-    (e?poster('ev',T.ev,e.id,local(e.cover),'🙌',e.title,fr(e.start,e.end)+(e.place?' · '+e.place:''),`data-go="event/${esc(e.id)}"`):poster('ev',T.ev,'ev','','📅','Creá el primer evento','','data-act="newEvent"'))+
+    (e?poster('ev',T.ev,e.id,seguro(e.cover)?liviana(e.cover,800):local(e.cover),'🙌',e.title,fr(e.start,e.end)+(e.place?' · '+e.place:''),`data-go="event/${esc(e.id)}"`):poster('ev',T.ev,'ev','','📅','Creá el primer evento','','data-act="newEvent"'))+
     espera('re')+espera('or')+
     (l?poster('lu',T.lu,l.id,local(l.photo),'📍',l.name,l.date?fd(l.date):'',`data-act="openPlace" data-id="${esc(l.id)}"`):poster('lu',T.lu,'lu','','📍','Guardá el primer lugar','','data-act="newPlace"'))+
     espera('no')+espera('mi')+espera('li')+
@@ -1158,25 +1190,46 @@ function pintarSala(){const v=$('#mm');if(!v||!SALA)return;const r=SALA.data;if(
   if(r.status==='no'){v.innerHTML=empty('👋','La partida se cerró.')+fin;return}
   if(r.status==='invite'){v.innerHTML=empty('📨',`Esperando que <b>${esc(nom(otro))}</b> acepte…`)+'<button class="btn red" data-act="mSalir">Cancelar</button>';return}
   const salir='<div style="margin-top:14px"><button class="btn red sm" data-act="mSalir">Salir de la partida</button></div>';
-  if(r.status==='pick'){const tope=r.pairs/2,n=u=>Object.values(r.picks).filter(x=>x===u).length;
+  if(r.status==='pick'){const tope=r.pairs/2,picks=conPend(r.picks),n=u=>Object.values(picks).filter(x=>x===u).length;
     v.innerHTML=`<div class="marca"><div class="on">Vos ${n(yo)}/${tope}</div><div>${esc(nom(otro))} ${n(otro)}/${tope}</div></div><p class="note-t">El primero que toca una imagen se la queda.</p>${subirBtn()}
-    ${casillas(k=>r.picks[k]?(r.picks[k]===yo?['mia','Tuya']:['otra',nom(r.picks[k])]):null,'mTomar')}${salir}`;return}
+    ${casillas(k=>picks[k]?(picks[k]===yo?['mia','Tuya']:['otra',nom(picks[k])]):null,'mTomar')}${salir}`;return}
   const pts=u=>Object.values(r.found).filter(x=>x===u).length/2,win=r.cards.length&&Object.keys(r.found).length===r.cards.length;
   if(win&&pts(yo)>pts(otro)&&!SALA.contada){SALA.contada=true;sumarVictoria(SALA.id)}
+  const tablero=v.querySelector('.mem[data-n]'),llave=r.cards.join();
+  if(!win&&tablero&&tablero.dataset.n===llave){
+    const m=v.querySelectorAll('.marca>div');m[0].className=r.turn===yo?'on':'';m[0].textContent='Vos: '+pts(yo);m[1].className=r.turn===otro?'on':'';m[1].textContent=nom(otro)+': '+pts(otro);
+    v.querySelector('#turno').textContent=r.turn===yo?'👉 Tu turno':'Turno de '+nom(otro);
+    r.cards.forEach((k,i)=>{const c=tablero.children[i],hecha=!!r.found[i],ver=hecha||r.open.includes(i),cl='carta '+(hecha?'hecha':ver?'':'tapa');
+      if(c.className!==cl){const antes=!c.classList.contains('tapa');c.className=cl;if(antes!==ver)c.innerHTML=ver?dibujo(k):'✝'}});return}
+  /* las fotos se descargan antes de que toque voltearlas */
+  new Set(r.cards).forEach(k=>{const x=k[0]==='u'&&SUBIDAS.find(z=>'u'+z.id===k);if(x&&seguro(x.url))new Image().src=seguro(x.url)});
   v.innerHTML=`<div class="marca"><div class="${!win&&r.turn===yo?'on':''}">Vos: ${pts(yo)}</div><div class="${!win&&r.turn===otro?'on':''}">${esc(nom(otro))}: ${pts(otro)}</div></div>
-  <p style="text-align:center;font-weight:700;margin:0 0 10px">${win?'':r.turn===yo?'👉 Tu turno':'Turno de '+esc(nom(otro))}</p>
-  <div class="mem">${r.cards.map((k,i)=>carta(k,i,!!r.found[i],r.open.includes(i),'mCarta')).join('')}</div>
+  <p id="turno" style="text-align:center;font-weight:700;margin:0 0 10px">${win?'':r.turn===yo?'👉 Tu turno':'Turno de '+esc(nom(otro))}</p>
+  <div class="mem" data-n="${esc(llave)}">${r.cards.map((k,i)=>carta(k,i,!!r.found[i],r.open.includes(i),'mCarta')).join('')}</div>
   ${win?`<div class="big-s"><div class="e">${pts(yo)>pts(otro)?'🏆':pts(yo)<pts(otro)?'👏':'🤝'}</div><h2>${pts(yo)>pts(otro)?'¡Ganaste!':pts(yo)<pts(otro)?'Ganó '+esc(nom(otro)):'¡Empate!'}</h2></div>${fin}`:salir}`}
-A.mTomar=d=>unaVez('tomar',async()=>{let tarde='';await cambiar(r=>{tarde='';if(r.status!=='pick')return;const picks={...r.picks},k=d.k;
-    if(picks[k]&&picks[k]!==U.user){tarde=picks[k];return}
-    if(picks[k])delete picks[k];else{if(Object.values(picks).filter(x=>x===U.user).length>=r.pairs/2)return;picks[k]=U.user}
-    const l=Object.keys(picks);return l.length===r.pairs?{picks,status:'play',cards:shuffle([...l,...l]),found:{},open:[],turn:r.host}:{picks}});
-  if(tarde)toast(`Esa ya la eligió ${nom(tarde)}`)});
-A.mCarta=d=>unaVez('carta',async()=>{const i=+d.i;await cambiar(r=>{if(r.status!=='play'||r.turn!==U.user||r.open.length>1||r.open.includes(i)||r.found[i])return;
-  const open=[...r.open,i];if(open.length===2&&r.cards[open[0]]===r.cards[open[1]])return{open:[],found:{...r.found,[open[0]]:U.user,[open[1]]:U.user}};return{open}})});
+A.mTomar=d=>{const s=SALA,r=s&&s.data,k=d.k;if(!r||r.status!=='pick')return;const picks=conPend(r.picks),tope=r.pairs/2;
+  if(picks[k]&&picks[k]!==U.user)return toast(`Esa ya la eligió ${nom(picks[k])}`);
+  const poner=!picks[k];if(poner&&Object.values(picks).filter(x=>x===U.user).length>=tope)return toast(`Ya elegiste ${tope}`);
+  s.pend=s.pend||{};const marca=s.pend[k]={poner};pintarSala();
+  s.cola=(s.cola||Promise.resolve()).then(async()=>{let tarde='';
+    await cambiar(x=>{tarde='';if(x.status!=='pick')return;const p={...x.picks};
+      if(p[k]&&p[k]!==U.user){tarde=p[k];return}
+      if(!poner)delete p[k];else{if(!p[k]&&Object.values(p).filter(v=>v===U.user).length>=x.pairs/2)return;p[k]=U.user}
+      const l=Object.keys(p);return l.length===x.pairs?{picks:p,status:'play',cards:shuffle([...l,...l]),found:{},open:[],turn:x.host}:{picks:p}});
+    if(tarde)toast(`Esa ya la eligió ${nom(tarde)}`)}).catch(e=>{console.error(e);toast(motivo(e),4000)})
+    .then(()=>{if(s.pend[k]===marca){delete s.pend[k];if(SALA===s)pintarSala()}})};
+function conPend(base){const p={...base},q=SALA&&SALA.pend||{};for(const k in q){if(p[k]&&p[k]!==U.user)continue;if(q[k].poner)p[k]=U.user;else delete p[k]}return p}
+/* en tu turno la carta se voltea al instante y se envía por detrás */
+A.mCarta=d=>{const s=SALA,r=s&&s.data,i=+d.i;if(!r||r.status!=='play'||r.turn!==U.user||r.open.length>1||r.open.includes(i)||r.found[i])return;
+  const open=[...r.open,i],c=open.length===2&&r.cards[open[0]]===r.cards[open[1]]?{open:[],found:{...r.found,[open[0]]:U.user,[open[1]]:U.user}}:{open};
+  s.data={...r,...c};pintarSala();
+  F.updateDoc(refSala(),c).catch(e=>{console.error(e);toast(motivo(e),4000)});revisarFallo()};
 /* si las dos cartas no coinciden, se tapan y pasa el turno */
 function revisarFallo(){const r=SALA&&SALA.data;if(!r||r.status!=='play'||r.open.length!==2||SALA.espera)return;const s=SALA,par=r.open.join();
-  s.espera=setTimeout(()=>{s.espera=0;if(SALA!==s)return;cambiar(x=>x.open.join()===par?{open:[],turn:x.turn===x.host?x.guest:x.host}:null).catch(console.error)},r.turn===U.user?1200:4000)}
+  const mio=r.turn===U.user;
+  s.espera=setTimeout(()=>{s.espera=0;const x=SALA===s&&s.data;if(!x||x.open.join()!==par)return;
+    if(!mio){cambiar(y=>y.open.join()===par?{open:[],turn:y.turn===y.host?y.guest:y.host}:null).catch(console.error);return}
+    const c={open:[],turn:x.turn===x.host?x.guest:x.host};s.data={...x,...c};pintarSala();F.updateDoc(refSala(),c).catch(console.error)},mio?900:4000)}
 A.mSalir=()=>ask('¿Cerrar esta partida?',()=>intentar(async()=>{await F.updateDoc(refSala(),{status:'no'});go('game/memory')}),'Salir');
 R.sala=vista('Partida en vivo',async id=>{limpiarJuego();
   return{title:'Memoria en vivo',body:'<div class="pad" id="mm"></div>',after:()=>{SALA={id,data:null};traerNombres().then(pintarSala).catch(console.error);
@@ -1346,6 +1399,73 @@ const gustos=p=>`${p.song||p.songUrl?`<div class="com"><b>🎵 Canción ${PERIOD
 const camposGustos=p=>`<label>🎵 Canción favorita<input name="song" maxlength="100" placeholder="Nombre y artista" value="${esc(p.song)}"></label><label>Canción…${selPer('songP',p.songP)}</label>
   <label>Enlace de YouTube o Spotify<input name="songUrl" maxlength="300" placeholder="Pegá aquí el enlace" value="${esc(p.songUrl)}"></label>
   <label>🎬 Película favorita<input name="movie" maxlength="100" value="${esc(p.movie)}"></label><label>Película…${selPer('movieP',p.movieP)}</label>`;
+
+
+/* ================= Eventos compartidos con el grupo ================= */
+const fechaOk=t=>/^\d{4}-\d{2}-\d{2}$/.test(t||'')?t:'';
+let quitaEv=null,duenoEv=null;
+function vigilarEventos(){const u=activo()?U.user:null;if(u===duenoEv)return;if(quitaEv)quitaEv();quitaEv=null;duenoEv=u;if(!u)return;
+  traerNombres().catch(console.warn);
+  quitaEv=F.onSnapshot(col('events'),s=>{
+    const nube=s.docs.filter(d=>/^[a-z0-9_-]+$/i.test(d.id)).map(d=>{const x=d.data(),antes=byId(S.events,d.id)||{};
+      return{id:d.id,nube:true,by:x.by,created:+x.t||0,title:String(x.title||''),start:fechaOk(x.start),end:fechaOk(x.end),place:String(x.place||''),desc:String(x.desc||''),
+        att:Array.isArray(x.att)?x.att:[],cover:seguro(x.cover)?esc(seguro(x.cover)):(antes.own?'':antes.cover||''),own:!!seguro(x.cover),nP:antes.nP||0,nV:antes.nV||0}});
+    const ids=new Set(nube.map(e=>e.id)),antes=JSON.stringify(S.events),sinRed=!!(s.metadata&&s.metadata.fromCache);
+    if(!sinRed)S.events.filter(e=>e.nube&&!ids.has(e.id)).forEach(e=>dbDel('events',e.id).catch(console.warn));
+    S.events=S.events.filter(e=>!ids.has(e.id)&&(!e.nube||sinRed)).concat(nube);
+    /* copia en el celular para que aparezcan al instante la próxima vez */
+    nube.forEach(e=>dbPut('events',e).catch(console.warn));
+    if(JSON.stringify(S.events)!==antes&&['home','events','event'].includes(parse().v))refrescar()},e=>{console.warn(e);duenoEv=null;quitaEv=null})}
+setInterval(vigilarEventos,2000);
+
+PERSONA=i=>byId(S.members,i)||(NOMBRES[i]?{name:nom(i),photo:fotoOk(PERFIL[i]&&PERFIL[i].photo)}:null);
+QUIENES=()=>activo()&&Object.keys(NOMBRES).length?Object.keys(NOMBRES).map(u=>({id:u,name:nom(u)})):S.members;
+
+/* sube un evento; devuelve false si todavía no se pudo compartir */
+async function subirEvento(e){if(!activo())return false;
+  let cover=seguro(e.cover);
+  if(e.own&&/^data:image\//.test(e.cover||'')){const b=await (await fetch(e.cover)).blob();
+    cover=(await subirArchivo(new File([b],'evento.jpg',{type:'image/jpeg'}),'photo',true)).url}
+  const o={title:e.title,start:e.start,end:e.end||'',place:e.place||'',desc:e.desc||'',att:e.att||[],cover:cover||'',by:e.by||U.user,t:e.created||Date.now()};
+  const envio=F.setDoc(ref('events',e.id),o);envio.catch(console.warn);
+  const r=await Promise.race([envio.then(()=>'ok'),new Promise(res=>setTimeout(()=>res('espera'),9000))]);
+  Object.assign(e,{nube:true,by:o.by,cover:cover||e.cover,own:!!(cover||e.own)});
+  return r}
+
+SUB.event=async f=>{if(f.dataset.ocupado)return;
+  const fd_=new FormData(f),d=Object.fromEntries(fd_),id=f.dataset.id,old=byId(S.events,id)||{};
+  const titulo=String(d.title||'').trim();
+  if(!titulo)return toast('Falta el nombre del evento',3500);
+  if(!d.start)return toast('Falta la fecha (Desde)',3500);
+  const boton=f.querySelector('button.btn:not(.red)');f.dataset.ocupado='1';if(boton){boton.disabled=true;boton.textContent='Guardando…'}
+  let end=d.end;if(end&&end<d.start)end=d.start;
+  const e={...old,id:id||uid(),created:old.created||Date.now(),title:titulo,start:d.start,end:end||'',place:String(d.place||'').trim(),desc:String(d.desc||'').trim(),att:fd_.getAll('att'),nP:old.nP||0,nV:old.nV||0,cover:TMP.photo||old.cover||'',own:!!(TMP.photo||old.own)};
+  let aviso='Evento publicado para el grupo ✅',falla=null,res=false;
+  try{res=await subirEvento(e)}catch(err){console.error(err);falla=err}
+  if(res==='espera')aviso='Guardado. Se termina de subir cuando mejore tu internet (dejá la app abierta)';
+  if(!res){e.nube=false;aviso=falla?'Guardado solo en este celular: '+motivo(falla):'Guardado solo en este celular (entrá con tu usuario para compartirlo)'}
+  upsert(S.events,e);
+  try{await dbPut('events',e)}catch(err){console.error(err);
+    try{await openDB();await dbPut('events',e)}catch(x){console.error(x);if(!res)aviso='No pude guardar el evento: '+motivo(x)}}
+  closeModal();if(id)render();else go('event/'+e.id);toast(aviso,res==='ok'?2500:6000)};
+
+const borrarEventoLocal=A.delEvent;
+A.delEvent=d=>{const e=byId(S.events,d.id);if(!e||!e.nube)return borrarEventoLocal(d);
+  ask(`Se eliminará <b>${esc(e.title)}</b> para todo el grupo.`,()=>intentar(async()=>{await F.deleteDoc(ref('events',e.id));
+    for(const m of await mediaOf(e.id))await dbDel('media',m.id);await dbDel('events',e.id);S.events=S.events.filter(x=>x.id!==e.id);closeModal();go('events');toast('Evento eliminado')}))};
+
+const eventoBase=R.event;
+R.event=async id=>{const o=await eventoBase(id),e=byId(S.events,id);
+  if(e&&e.nube){if(!activo()||(e.by!==U.user&&!soyAdmin()))o.right='';
+    o.body+=`<p class="note-t">👥 Evento de ${esc(nom(e.by))}, lo ve todo el grupo. Las fotos de esta galería quedan solo en tu celular; para compartirlas usá Recuerdos.</p>`}
+  return o};
+const eventosBase=R.events;
+R.events=async()=>{const o=await eventosBase(),solos=activo()?S.events.filter(e=>!e.nube):[];
+  if(solos.length)o.body=o.body.replace('<div class="pad">',`<div class="pad"><button class="aviso" data-act="evCompartir">📅 Tenés ${solos.length} evento(s) solo en este celular. Tocá para compartirlos con el grupo.</button>`);
+  return o};
+A.evCompartir=()=>unaVez('evCompartir',async()=>{toast('Compartiendo…',60000);
+  for(const e of S.events.filter(x=>!x.nube)){if(!await subirEvento(e))return;await dbPut('events',e)}
+  render();toast('Listo, ya los ve el grupo ✅')});
 
 /* ---------- Arranque ---------- */
 const primero=()=>{if(db)render();else setTimeout(primero,200)};
