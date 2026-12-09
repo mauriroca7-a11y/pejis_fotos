@@ -1354,7 +1354,7 @@ R.libro=vista('Libro del mes',async id=>{const[l]=await Promise.all([libros(),tr
   return{title:'Libro del mes',body:`<div class="pad"><div class="card post" style="text-align:center">${seguro(b.cover)?`<img class="portada" src="${esc(b.cover)}" alt="Portada">`:'<div style="font-size:60px">📖</div>'}<h3>${esc(b.title)}</h3>${b.author?`<div class="quien">${esc(b.author)}</div>`:''}<div class="quien">${+b.pages} páginas</div>
   <div style="font-size:30px;font-weight:800;color:var(--g1);margin-top:10px">${p}%</div>${barra(p)}<div class="quien">Leíste ${mia?+mia.read:0} de ${+b.pages}</div>
   <button class="btn" data-go="leer/${esc(b.id)}" style="margin-top:12px">${p===0?'Empezar a leer':p===100?'Volver a leer':'Seguir leyendo'} ▶</button></div>
-  ${await tarjetaCuestionario(b,mia)}
+  ${await tarjetaCuestionario(b,mia).catch(e=>(console.error(e),'<p class="note-t">No pude cargar el cuestionario.</p>'))}
   <div class="card post"><b>👥 Cómo vamos</b>${lec.length?lec.map(x=>`<div class="com conf">${cara(x.by,34)}<div style="flex:1">${esc(nom(x.by))} · <b>${pct(x.read,b.pages)}%</b>${barra(pct(x.read,b.pages))}</div></div>`).join(''):'<p class="note-t">Nadie empezó todavía.</p>'}</div>
   ${l.length>1?`<div class="card post"><b>Otros libros</b>${l.filter(x=>x.id!==b.id).map(x=>`<button class="com" style="width:100%;text-align:left" data-go="libro/${esc(x.id)}">📕 ${esc(x.title)}</button>`).join('')}</div>`:''}
   ${soyAdmin()?`<button class="btn" data-act="lEditar" data-id="${esc(b.id)}">🖼️ Portada y datos del libro</button><div style="height:10px"></div>`:''}${subir}${soyAdmin()?`<div style="height:10px"></div><button class="btn red" data-act="lBorrar" data-id="${esc(b.id)}" data-parts="${+b.parts}">Borrar este libro</button>`:''}</div>`}});
@@ -1427,9 +1427,11 @@ function sortearFinal(){const dos=azar(CAPS.map((_,i)=>i))[0];
   return azar(CAPS.flatMap((c,i)=>azar(c.q.map((_,n)=>n)).slice(0,i===dos?2:3).map(n=>i*100+n)))}
 const preg=n=>CAPS[Math.floor(n/100)].q[n%100];
 const idCap=(book,i)=>book+'_'+U.user+'_'+i;
+const nivelDe=(book,cap)=>(cap===null?'libro':'cap'+cap)+'-'+book;
+const marcaLibro=(book,cap)=>['records',nivelDe(book,cap)+'_'+U.user];
 
 async function tarjetaCuestionario(b,mia){const caps=capsDe(b);if(!caps)return '';
-  const[todos,porCap]=await Promise.all([leer('quiz','book','==',b.id),leer('quizcap','book','==',b.id)]);
+  const todos=await leer('records','book','==',b.id),porCap=todos.filter(x=>x.cap!==undefined);
   const finales=todos.filter(x=>x.qs),yo=finales.find(x=>x.by===U.user),leidas=mia?mia.read:0;
   const filasCap=caps.map((c,i)=>{const x=porCap.find(y=>y.by===U.user&&y.cap===i),hecho=x&&x.answers.length>=c.q.length;
     const der=hecho?`<b>${pct(x.score,c.q.length)}%</b>`:leidas>=c.fin?`<button class="si" data-go="cuestionario/${esc(b.id)}~${i}">${x?'Continuar':'Responder'}</button>`:'🔒';
@@ -1447,7 +1449,7 @@ async function tarjetaCuestionario(b,mia){const caps=capsDe(b);if(!caps)return '
 /* aviso al terminar un capítulo (una sola vez) */
 async function avisoCapitulo(L,pagina){if(!L.caps)return;const i=L.caps.findIndex(c=>c.fin===pagina);if(i<0)return;
   const llave='pejisCap_'+idCap(L.id,i);try{if(localStorage.getItem(llave))return}catch(e){}
-  try{if(await uno('quizcap',idCap(L.id,i)))return}catch(e){console.warn(e)}
+  try{if(await uno(...marcaLibro(L.id,i)))return}catch(e){console.warn(e)}
   if(parse().v!=='leer'||LIBRO!==L)return;
   try{localStorage.setItem(llave,'1')}catch(e){}
   sheet(`🎉 Terminaste el capítulo ${i+1}`,`<p style="text-align:center"><b>${esc(L.caps[i].t)}</b><br>¿Querés responder las ${L.caps[i].q.length} preguntas de este capítulo?</p>
@@ -1461,9 +1463,9 @@ R.cuestionario=vista('Cuestionario',async clave=>{const[id,parte]=String(clave).
   if(!caps||(cap!==null&&!caps[cap]))return aviso('Este libro no tiene cuestionario.');
   const r=await uno('reading',id+'_'+U.user),necesita=cap===null?b.pages:caps[cap].fin;
   if(!r||r.read<necesita)return aviso(cap===null?'Primero terminá de leer el libro.':'Primero terminá de leer ese capítulo.',true);
-  const donde=cap===null?['quiz',id+'_'+U.user]:['quizcap',idCap(id,cap)];
+  const donde=marcaLibro(id,cap);
   let x=await uno(...donde);if(x&&cap===null&&!x.qs)x=null;
-  if(!x){x={by:U.user,book:id,answers:[],score:0,t:Date.now()};
+  if(!x){x={by:U.user,book:id,level:nivelDe(id,cap),answers:[],score:0,t:Date.now()};
     if(cap===null){Object.assign(x,{qs:sortearFinal(),msLectura:r.ms||0,valida:lecturaValida(r,b.pages)});await F.setDoc(ref(...donde),x)}else x.cap=cap}
   const lista=cap===null?x.qs.map(preg):caps[cap].q,i=x.answers.length,tot=lista.length;
   if(i>=tot)return aviso(`¡Terminaste! Sacaste <b>${pct(x.score,tot)}%</b> (${x.score} de ${tot}).<br>${nivel(pct(x.score,tot))}`,cap!==null&&r.read<b.pages);
