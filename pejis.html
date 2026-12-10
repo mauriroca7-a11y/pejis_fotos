@@ -1918,7 +1918,7 @@ const CATS_MK=['Comida','Ropa y calzado','Tecnología','Hogar','Vehículos','Lib
 const precioTxt=d=>d.p?`${d.mo==='$'?'$':'Bs'} ${d.p}`:'Consultar';
 let MKC='Todos',MK={urls:[],files:[]};
 const cssM=document.createElement('style');cssM.textContent=`
-#mkq{padding:12px 14px;border-radius:14px;border:1.5px solid #cfe2cf;font-size:15px;background:#fff}.mkg{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+#mkcx[hidden]{display:none!important}#mkq{padding:12px 14px;border-radius:14px;border:1.5px solid #cfe2cf;font-size:15px;background:#fff}.mkg{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .mkc{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 2px 8px #0a5a1c1f;text-align:left;color:var(--tx);padding:0;position:relative}
 .mkc .im{aspect-ratio:1/1;background:linear-gradient(135deg,#dfeedd,#c5dcc3);display:flex;align-items:center;justify-content:center;font-size:42px;overflow:hidden}
 .mkc .im img{width:100%;height:100%;object-fit:cover}
@@ -1931,8 +1931,9 @@ const cssM=document.createElement('style');cssM.textContent=`
 .mkp button{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;background:#e53935;color:#fff;font-size:12px;padding:0}`;document.head.appendChild(cssM);
 R.market=vista('MarketPejis',async()=>{if(!activo())return{title:'MarketPejis',body:`<div class="pad">${empty('🔒','Entra con tu usuario para ver el MarketPejis.')}</div>`};
   await traerNombres();let l=nuevos((await leer('notes','shared','==',true)).filter(n=>String(n.text||'').startsWith(MKT)));
-  const cats=['Todos',...CATS_MK,'Mis productos'];
-  l=l.filter(n=>MKC==='Todos'||(MKC==='Mis productos'?n.by===U.user:leeProd(n).c===MKC));
+  const extras=[...new Set(l.map(n=>leeProd(n).c).filter(c=>c&&!CATS_MK.includes(c)))].sort();
+  const cats=['Todos',...CATS_MK.filter(c=>c!=='Otros'),...extras,'Otros','Mis productos'];
+  l=l.filter(n=>MKC==='Todos'||(MKC==='Mis productos'?n.by===U.user:MKC==='Otros'?!CATS_MK.slice(0,-1).includes(leeProd(n).c)&&!extras.includes(leeProd(n).c):leeProd(n).c===MKC));
   l.sort((a,b)=>(+!!leeProd(a).v)-(+!!leeProd(b).v));
   return{title:'MarketPejis',right:`<button data-act="mkNuevo">${ic('add')}</button>`,body:`<div class="pad">
   <input id="mkq" type="search" placeholder="Buscar producto…" style="width:100%;box-sizing:border-box;margin-bottom:8px">
@@ -1956,12 +1957,13 @@ R.producto=vista('Producto',async id=>{const n=await uno('notes',id);if(!n||!Str
   ${com}</div>`}});
 function mkFotos(){const b=$('#mkph');if(!b)return;b.innerHTML=MK.urls.map((u,i)=>`<div><img src="${esc(u)}" alt=""><button type="button" data-act="mkQuitar" data-t="u" data-i="${i}">✕</button></div>`).join('')+MK.files.map((f,i)=>`<div><img src="${URL.createObjectURL(f)}" alt=""><button type="button" data-act="mkQuitar" data-t="f" data-i="${i}">✕</button></div>`).join('')}
 A.mkQuitar=d=>{(d.t==='u'?MK.urls:MK.files).splice(+d.i,1);mkFotos()};
-document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.mkpick)return;const fs=[...t.files];t.value='';
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.mkcat){const b=$('#mkcx');if(b){b.hidden=t.value!=='Otros';if(t.value==='Otros')b.querySelector('input').focus()}}if(!t.dataset||!t.dataset.mkpick)return;const fs=[...t.files];t.value='';
   for(const f of fs){if(MK.urls.length+MK.files.length>=6){toast('Máximo 6 fotos');break}MK.files.push(f)}mkFotos()});
 function mkForm(n){const d=n?leeProd(n):{};MK={urls:(d.f||[]).map(seguro).filter(Boolean),files:[]};
   formu(n?'Editar producto':'Vender algo','cProd',`<label>¿Qué vendes?<input name="title" required maxlength="80" placeholder="Ej: Bicicleta aro 26" value="${esc(n&&n.title)}"></label>
   <div style="display:flex;gap:8px"><label style="flex:1">Precio<input name="p" inputmode="decimal" maxlength="12" placeholder="Ej: 350" value="${esc(d.p)}"></label><label style="width:90px">Moneda<select name="mo"><option ${d.mo!=='$'?'selected':''}>Bs</option><option ${d.mo==='$'?'selected':''}>$</option></select></label></div>
-  <label>Categoría<select name="c">${CATS_MK.map(c=>`<option ${d.c===c?'selected':''}>${c}</option>`).join('')}</select></label>
+  <label>Categoría<select name="c" data-mkcat="1">${CATS_MK.map(c=>`<option ${(d.c===c||(c==='Otros'&&d.c&&!CATS_MK.includes(d.c)))?'selected':''}>${c}</option>`).join('')}</select></label>
+  <label id="mkcx" ${(d.c&&!CATS_MK.includes(d.c))?'':'hidden'}>¿Qué categoría? (escríbela)<input name="cx" maxlength="30" placeholder="Ej: Juguetes" value="${esc(d.c&&!CATS_MK.includes(d.c)?d.c:'')}"></label>
   <label>Estado<select name="e">${['Nuevo','Como nuevo','Usado','No aplica'].map(c=>`<option ${d.e===c?'selected':''}>${c}</option>`).join('')}</select></label>
   <label>Detalles<textarea name="d" maxlength="800" style="min-height:100px" placeholder="Medidas, color, marca, dónde entregar…">${esc(d.d)}</textarea></label>
   <div class="bt">FOTOS (hasta 6, de varios ángulos)</div><div class="mkp" id="mkph"></div>
@@ -1972,10 +1974,10 @@ SUB.cProd=f=>unaVez('prod',async()=>{const fd_=new FormData(f),title=fd_.get('ti
   let viejo={};if(f.dataset.id){const n0=await uno('notes',f.dataset.id);viejo=n0?leeProd(n0):{}}
   const nuevas=[];let k=0;for(const fl of MK.files){toast(`Subiendo foto ${++k} de ${MK.files.length}…`,600000);const chica=await imgBlob(fl,1000,.82);nuevas.push((await subirArchivo(new File([chica],'prod.jpg',{type:'image/jpeg'}),'photo',true)).url)}
   const p=fd_.get('p').trim().replace(',','.');if(p&&!/^\d+(\.\d{1,2})?$/.test(p))throw new Error('El precio debe ser un número');
-  const o={p,mo:fd_.get('mo'),c:fd_.get('c'),e:fd_.get('e'),d:fd_.get('d').trim(),f:[...MK.urls,...nuevas],v:!!viejo.v};
+  const cx=fd_.get('cx').trim(),cat=fd_.get('c')==='Otros'&&cx?cx:fd_.get('c');const o={p,mo:fd_.get('mo'),c:cat,e:fd_.get('e'),d:fd_.get('d').trim(),f:[...MK.urls,...nuevas],v:!!viejo.v};
   const text=MKT+JSON.stringify(o);
   if(f.dataset.id)await F.updateDoc(ref('notes',f.dataset.id),{title,text});else await nuevo('notes',{title,text,shared:true,likes:[]});
-  closeModal();MK={urls:[],files:[]};if(f.dataset.id)render();else go('market');toast('Producto publicado 🛍️')});
+  closeModal();MK={urls:[],files:[]};if(f.dataset.id||parse().v==='market')render();else go('market');toast('Producto publicado 🛍️')});
 A.mkVendido=d=>intentar(async()=>{const n=await uno('notes',d.id),o=leeProd(n);o.v=!o.v;await F.updateDoc(ref('notes',d.id),{text:MKT+JSON.stringify(o)});render();toast(o.v?'Marcado como vendido ✅':'Vuelve a estar disponible')});
 A.mkBorrar=d=>ask('¿Borrar este producto?',()=>intentar(async()=>{await F.deleteDoc(ref('notes',d.id));go('market');toast('Producto borrado')}));
 
