@@ -250,7 +250,7 @@ const fr=(a,b)=>{if(!a)return 'Sin fecha';if(!b||b===a)return fd(a);const [y1,m1
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 const toast=(t,ms=2200)=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),ms)};
 
-const P={flag:'M14.4 6L14 4H5v17h2v-7h5.6l.4 2h7V6z',home:'M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z',cal:'M19 4h-1V2h-2v2H8V2H6v2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z',game:'M15 7.5V2H9v5.5l3 3 3-3zM7.5 9H2v6h5.5l3-3-3-3zM9 16.5V22h6v-5.5l-3-3-3 3zM16.5 9l-3 3 3 3H22V9h-5.5z',person:'M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z',group:'M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z',place:'M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z',menu:'M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z',bell:'M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z',back:'M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z',add:'M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z',edit:'M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z',note:'M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z',photo:'M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z',video:'M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z',chart:'M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z',gear:'M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z',out:'M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z',more:'M6 10c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm12 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm-6 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z',trash:'M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z',close:'M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z',play:'M8 5v14l11-7z',dl:'M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z',cloud:'M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z',pin:'M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z'};
+const P={bag:'M18 6h-2c0-2.21-1.79-4-4-4S8 3.79 8 6H6c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-6-2c1.1 0 2 .9 2 2h-4c0-1.1.9-2 2-2zm0 10c-2.21 0-4-1.79-4-4h2c0 1.1.9 2 2 2s2-.9 2-2h2c0 2.21-1.79 4-4 4z',flag:'M14.4 6L14 4H5v17h2v-7h5.6l.4 2h7V6z',home:'M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z',cal:'M19 4h-1V2h-2v2H8V2H6v2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z',game:'M15 7.5V2H9v5.5l3 3 3-3zM7.5 9H2v6h5.5l3-3-3-3zM9 16.5V22h6v-5.5l-3-3-3 3zM16.5 9l-3 3 3 3H22V9h-5.5z',person:'M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z',group:'M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z',place:'M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z',menu:'M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z',bell:'M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z',back:'M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z',add:'M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z',edit:'M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z',note:'M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z',photo:'M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z',video:'M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z',chart:'M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z',gear:'M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z',out:'M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z',more:'M6 10c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm12 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm-6 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z',trash:'M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z',close:'M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z',play:'M8 5v14l11-7z',dl:'M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z',cloud:'M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z',pin:'M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z'};
 P.mic='M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z';
 const ic=n=>`<svg class="ic" viewBox="0 0 24 24"><path d="${P[n]||''}"/></svg>`;
 
@@ -288,7 +288,7 @@ function imgBlob(file,max,q){return new Promise((res,rej)=>{const u=URL.createOb
 const b2d=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});
 
 /* ================= Rutas ================= */
-const NAVS=[['home','Inicio','home'],['events','Eventos','cal'],['+'],['reto','Reto','flag'],['games','Juegos','game'],['perfil','Perfil','person']];
+const NAVS=[['home','Inicio','home'],['market','MarketPejis','bag'],['+'],['reto','Reto','flag'],['perfil','Perfil','person']];
 const parse=()=>{const h=location.hash.replace(/^#\/?/,'').split('/');return{v:h[0]||'home',id:h[1]||null}};
 const go=p=>{location.hash='#/'+p};
 let urls=[],TURNO=0,RUTA='',SOYJEFE=()=>false,PERSONA=null,QUIENES=null;
@@ -302,7 +302,7 @@ async function render(){
   clearTimeout(espera);if(mio!==TURNO)return;
   $('#top').innerHTML=o.top||`<button data-act="back">${ic('back')}</button><div class="t">${esc(o.title||'')}</div>${o.right||'<span style="width:40px"></span>'}`;
   $('#view').innerHTML=o.body;$('#view').scrollTop=0;
-  const key=['member'].includes(v)?'members':['event'].includes(v)?'events':['game','sala'].includes(v)?'games':v;
+  const key=['member'].includes(v)?'members':['event'].includes(v)?'events':['game','sala'].includes(v)?'games':['producto'].includes(v)?'market':v;
   $('#nav').innerHTML=NAVS.map(n=>n[0]==='+'?`<button class="plus" data-act="plus">${ic('add')}</button>`:`<button class="${key===n[0]?'on':''}" data-go="${n[0]}">${ic(n[2])}<span>${n[1]}</span></button>`).join('');
   if(o.after)o.after();
 }
@@ -447,7 +447,7 @@ R.config=async()=>({title:'Configuración',body:`<div class="pad">
 
 /* ================= Menú lateral ================= */
 function drawer(){const m=me();
-  const it=[['home','Inicio','home'],['members','Miembros','group'],['events','Eventos','cal'],['recuerdos','Recuerdos','photo'],['notes','Mi Bloc','note'],['oracion','Oración','heart'],['libro','Libro del mes','note'],['walkie','Walkie-talkie','mic'],['espiritual','Mi vida espiritual','heart'],['resumen','Resumen de tu año','heart'],['games','Juegos','game'],['places','Lugares','place'],['stats','Estadísticas','chart'],['config','Configuración','gear']];
+  const it=[['home','Inicio','home'],['members','Miembros','group'],['events','Eventos','cal'],['recuerdos','Recuerdos','photo'],['notes','Mi Bloc','note'],['oracion','Oración','heart'],['libro','Libro del mes','note'],['walkie','Walkie-talkie','mic'],['espiritual','Mi vida espiritual','heart'],['resumen','Resumen de tu año','heart'],['market','MarketPejis','bag'],['games','Juegos','game'],['places','Lugares','place'],['stats','Estadísticas','chart'],['config','Configuración','gear']];
   const cur=parse().v;
   if(!SOYJEFE())it.splice(it.findIndex(x=>x[0]==='config'),1);
   $('#drawer').innerHTML=`<div class="bg" data-act="closeMenu"></div><div class="pn"><div class="hd">${m?av(m,76):`<img src="${MASCOT}" style="width:76px;height:76px;border-radius:50%;box-shadow:0 0 0 3px #fff;margin:5px" alt="">`}<b>${m?esc(m.name):'PEJIS'} ${m&&m.badge==='crown'?'👑':''}</b><small>${m?esc(m.role||''):'Amigos · Fe · Aventuras'}</small></div>
@@ -1855,7 +1855,7 @@ async function novedades(){const [ev,fo,pr,no,rs,bk,bb]=await Promise.all([leer(
   ev.forEach(x=>add(x,'📅',`${nom(x.by)} creó el evento «${x.title}»`,'event/'+x.id));
   fo.forEach(x=>add(x,'📸',`${nom(x.by)} creó la carpeta «${x.title}»`,'carpeta/'+x.id));
   pr.forEach(x=>add(x,'🙏',`${nom(x.by)} pidió oración`,'peticion/'+x.id));
-  no.forEach(x=>{if(esSerm(x))add(x,'🎙️',`${nom(x.by)} escribió el sermón «${x.title}»`,'sermon/'+x.id);else if(String(x.text||'').startsWith(RT))add(x,'🎯',`Nuevo reto semanal: «${x.title}»`,'reto');else if(!esMarca(x))add(x,'📒',`${nom(x.by)} compartió la nota «${x.title}»`,'nota/'+x.id)});
+  no.forEach(x=>{if(esSerm(x))add(x,'🎙️',`${nom(x.by)} escribió el sermón «${x.title}»`,'sermon/'+x.id);else if(String(x.text||'').startsWith(RT))add(x,'🎯',`Nuevo reto semanal: «${x.title}»`,'reto');else if(String(x.text||'').startsWith(MKT))add(x,'🛍️',`${nom(x.by)} publicó «${x.title}» en MarketPejis`,'producto/'+x.id);else if(!esMarca(x))add(x,'📒',`${nom(x.by)} compartió la nota «${x.title}»`,'nota/'+x.id)});
   rs.forEach(x=>add(x,'🎊',`${nom(x.by)} completó su resumen del año`,'resumen/'+x.by));
   bk.forEach(x=>add(x,'📚',x.bib?`Nuevo libro en la Biblioteca: «${x.title}»`:`Nuevo libro del mes: «${x.title}»`,x.bib?'biblioteca/'+x.id:'libro'));
   const lim=Date.now()-14*864e5;return out.filter(x=>x.t>lim).sort((a,b)=>b.t-a.t).slice(0,40)}
@@ -1909,6 +1909,75 @@ R.home=async()=>{const o=await homeBase2();
   if(o.top)o.top=o.top.replace(`<button data-act="bell">${ic('bell')}</button>`,`<button data-act="bell" style="position:relative">${ic('bell')}<span id="bellb" class="bdg" ${NOVN?'':'hidden'}>${NOVN>9?'9+':NOVN}</span></button>`);
   setTimeout(()=>{actualizaBell();if(activo()&&!VISITA){VISITA=true;registrarVisita().then(()=>{INSIG_C[U.user]=null}).catch(e=>console.warn(e))}},50);
   return o};
+
+
+/* ================= MarketPejis ================= */
+const MKT='§M§';
+const leeProd=n=>{try{return JSON.parse(String(n.text).slice(MKT.length))}catch(e){return{f:[]}}};
+const CATS_MK=['Comida','Ropa y calzado','Tecnología','Hogar','Vehículos','Libros','Servicios','Otros'];
+const precioTxt=d=>d.p?`${d.mo==='$'?'$':'Bs'} ${d.p}`:'Consultar';
+let MKC='Todos',MK={urls:[],files:[]};
+const cssM=document.createElement('style');cssM.textContent=`
+#mkq{padding:12px 14px;border-radius:14px;border:1.5px solid #cfe2cf;font-size:15px;background:#fff}.mkg{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.mkc{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 2px 8px #0a5a1c1f;text-align:left;color:var(--tx);padding:0;position:relative}
+.mkc .im{aspect-ratio:1/1;background:linear-gradient(135deg,#dfeedd,#c5dcc3);display:flex;align-items:center;justify-content:center;font-size:42px;overflow:hidden}
+.mkc .im img{width:100%;height:100%;object-fit:cover}
+.mkc .in{padding:8px 10px 10px}.mkc b.pr{display:block;font-size:17px;color:var(--g1)}.mkc .nm{font-size:14px;line-height:1.2;margin:2px 0}.mkc small{color:var(--mu)}
+.mkc .vd{position:absolute;top:8px;left:8px;background:#e53935;color:#fff;font-weight:800;font-size:11px;padding:3px 8px;border-radius:10px}
+.mkc .np{position:absolute;top:8px;right:8px;background:#000a;color:#fff;font-size:11px;padding:2px 7px;border-radius:10px}
+.mks{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:18px;margin-bottom:6px;background:#0001}
+.mks::-webkit-scrollbar{display:none}.mks img{flex:0 0 100%;scroll-snap-align:center;aspect-ratio:1/1;object-fit:cover}
+.mkp{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.mkp div{position:relative}.mkp img{width:72px;height:72px;object-fit:cover;border-radius:10px}
+.mkp button{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;background:#e53935;color:#fff;font-size:12px;padding:0}`;document.head.appendChild(cssM);
+R.market=vista('MarketPejis',async()=>{if(!activo())return{title:'MarketPejis',body:`<div class="pad">${empty('🔒','Entra con tu usuario para ver el MarketPejis.')}</div>`};
+  await traerNombres();let l=nuevos((await leer('notes','shared','==',true)).filter(n=>String(n.text||'').startsWith(MKT)));
+  const cats=['Todos',...CATS_MK,'Mis productos'];
+  l=l.filter(n=>MKC==='Todos'||(MKC==='Mis productos'?n.by===U.user:leeProd(n).c===MKC));
+  l.sort((a,b)=>(+!!leeProd(a).v)-(+!!leeProd(b).v));
+  return{title:'MarketPejis',right:`<button data-act="mkNuevo">${ic('add')}</button>`,body:`<div class="pad">
+  <input id="mkq" type="search" placeholder="Buscar producto…" style="width:100%;box-sizing:border-box;margin-bottom:8px">
+  <div class="chips" style="margin:0 -14px 8px">${cats.map(c=>`<button class="chip ${c===MKC?'on':''}" data-act="mkCat" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+  <button class="btn" data-act="mkNuevo" style="margin-bottom:12px">${ic('add')} Vender algo</button>
+  ${l.length?`<div class="mkg">${l.map(n=>{const d=leeProd(n),f=seguro((d.f||[])[0]);return `<button class="mkc" data-n="${esc((n.title+' '+(d.d||'')).toLowerCase())}" data-go="producto/${esc(n.id)}"><div class="im">${f?`<img src="${esc(f)}" loading="lazy" alt="">`:'🛍️'}</div>${d.v?'<span class="vd">VENDIDO</span>':''}${(d.f||[]).length>1?`<span class="np">📷 ${(d.f||[]).length}</span>`:''}<div class="in"><b class="pr">${esc(precioTxt(d))}</b><div class="nm">${esc(n.title)}</div><small>${esc(nom(n.by))}</small></div></button>`}).join('')}</div>`:empty('🛍️','Todavía no hay productos aquí. ¡Publica el primero!')}</div>`}});
+document.addEventListener('input',e=>{const t=e.target;if(t.id!=='mkq')return;const q=t.value.trim().toLowerCase();document.querySelectorAll('.mkc').forEach(c=>c.style.display=!q||c.dataset.n.includes(q)?'':'none')});
+A.mkCat=d=>{MKC=d.c;render()};
+R.producto=vista('Producto',async id=>{const n=await uno('notes',id);if(!n||!String(n.text||'').startsWith(MKT))return{title:'Producto',body:`<div class="pad">${empty('🤷','Ese producto ya no está.')}</div>`};
+  const d=leeProd(n),fs=(d.f||[]).map(seguro).filter(Boolean),mio=n.by===U.user,tel=String((PERFIL[n.by]||{}).phone||'').replace(/\D/g,''),num=tel?(tel.length===8?'591'+tel:tel):'';
+  const msg=encodeURIComponent(`Hola ${nom(n.by)}, me interesa «${n.title}» (${precioTxt(d)}) que vi en MarketPejis. ¿Sigue disponible?`);
+  const com=await comentarios('mk_'+id);
+  return{title:'Producto',after:()=>{const m=$('.mks'),p=document.querySelectorAll('.mkd i');if(m)m.addEventListener('scroll',()=>{const k=Math.round(m.scrollLeft/m.clientWidth);p.forEach((x,i)=>x.className=i===k?'on':'')},{passive:true})},
+  body:`<div class="pad">${fs.length?`<div class="mks">${fs.map(f=>`<img src="${esc(f)}" alt="" data-act="verImg" data-src="${esc(f)}" data-n="${esc(n.title)}">`).join('')}</div>${fs.length>1?`<div class="rvd mkd">${fs.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div>`:''}`:`<div class="card post" style="text-align:center;font-size:60px">🛍️</div>`}
+  <div class="card post">${d.v?'<div style="color:#e53935;font-weight:800">VENDIDO</div>':''}<div style="font-size:26px;font-weight:800;color:var(--g1)">${esc(precioTxt(d))}</div><h3 style="margin:2px 0 6px">${esc(n.title)}</h3>
+    <div class="quien">${d.c?'🏷️ '+esc(d.c):''}${d.e?' · '+esc(d.e):''}</div>${d.d?`<p style="white-space:pre-wrap">${esc(d.d)}</p>`:''}
+    <button class="com conf" style="width:100%;text-align:left" data-go="pejis/${esc(n.by)}">${cara(n.by,40)}<span><b>${esc(nom(n.by))}</b><br><small style="color:var(--mu)">Vendedor · ver perfil</small></span></button>
+    ${!mio&&num&&!d.v?`<a class="btn" style="display:block;text-align:center;text-decoration:none;margin-top:10px" target="_blank" rel="noopener" href="https://wa.me/${num}?text=${msg}">💬 Escribir por WhatsApp</a>`:''}
+    <a class="btn ghost" style="display:block;text-align:center;text-decoration:none;margin-top:8px" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('🛍️ '+n.title+'\n💰 '+precioTxt(d)+(d.d?'\n'+d.d.slice(0,200):'')+'\nMírelo en MarketPejis 🙌')}">📲 Compartir por WhatsApp</a></div>
+  ${mio||soyAdmin()?`<div class="acc" style="justify-content:center;margin-bottom:10px"><button class="si" data-act="mkVendido" data-id="${esc(id)}">${d.v?'↩ Volver a disponible':'✅ Marcar como vendido'}</button><button class="si" data-act="mkEditar" data-id="${esc(id)}">✏️ Editar</button><button class="no" data-act="mkBorrar" data-id="${esc(id)}">${ic('trash')}</button></div>`:''}
+  ${com}</div>`}});
+function mkFotos(){const b=$('#mkph');if(!b)return;b.innerHTML=MK.urls.map((u,i)=>`<div><img src="${esc(u)}" alt=""><button type="button" data-act="mkQuitar" data-t="u" data-i="${i}">✕</button></div>`).join('')+MK.files.map((f,i)=>`<div><img src="${URL.createObjectURL(f)}" alt=""><button type="button" data-act="mkQuitar" data-t="f" data-i="${i}">✕</button></div>`).join('')}
+A.mkQuitar=d=>{(d.t==='u'?MK.urls:MK.files).splice(+d.i,1);mkFotos()};
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.mkpick)return;const fs=[...t.files];t.value='';
+  for(const f of fs){if(MK.urls.length+MK.files.length>=6){toast('Máximo 6 fotos');break}MK.files.push(f)}mkFotos()});
+function mkForm(n){const d=n?leeProd(n):{};MK={urls:(d.f||[]).map(seguro).filter(Boolean),files:[]};
+  formu(n?'Editar producto':'Vender algo','cProd',`<label>¿Qué vendes?<input name="title" required maxlength="80" placeholder="Ej: Bicicleta aro 26" value="${esc(n&&n.title)}"></label>
+  <div style="display:flex;gap:8px"><label style="flex:1">Precio<input name="p" inputmode="decimal" maxlength="12" placeholder="Ej: 350" value="${esc(d.p)}"></label><label style="width:90px">Moneda<select name="mo"><option ${d.mo!=='$'?'selected':''}>Bs</option><option ${d.mo==='$'?'selected':''}>$</option></select></label></div>
+  <label>Categoría<select name="c">${CATS_MK.map(c=>`<option ${d.c===c?'selected':''}>${c}</option>`).join('')}</select></label>
+  <label>Estado<select name="e">${['Nuevo','Como nuevo','Usado','No aplica'].map(c=>`<option ${d.e===c?'selected':''}>${c}</option>`).join('')}</select></label>
+  <label>Detalles<textarea name="d" maxlength="800" style="min-height:100px" placeholder="Medidas, color, marca, dónde entregar…">${esc(d.d)}</textarea></label>
+  <div class="bt">FOTOS (hasta 6, de varios ángulos)</div><div class="mkp" id="mkph"></div>
+  <label class="btn ghost sm" style="cursor:pointer;margin-bottom:8px">📷 Agregar fotos<input type="file" accept="image/*" multiple hidden data-mkpick="1"></label>`,n?'Guardar':'Publicar',`data-id="${esc(n&&n.id||'')}"`);setTimeout(mkFotos,0)}
+A.mkNuevo=()=>{if(!activo())return go('perfil');mkForm(null)};
+A.mkEditar=d=>intentar(async()=>mkForm(await uno('notes',d.id)));
+SUB.cProd=f=>unaVez('prod',async()=>{const fd_=new FormData(f),title=fd_.get('title').trim();if(!title)throw new Error('Ponle nombre al producto');
+  let viejo={};if(f.dataset.id){const n0=await uno('notes',f.dataset.id);viejo=n0?leeProd(n0):{}}
+  const nuevas=[];let k=0;for(const fl of MK.files){toast(`Subiendo foto ${++k} de ${MK.files.length}…`,600000);const chica=await imgBlob(fl,1000,.82);nuevas.push((await subirArchivo(new File([chica],'prod.jpg',{type:'image/jpeg'}),'photo',true)).url)}
+  const p=fd_.get('p').trim().replace(',','.');if(p&&!/^\d+(\.\d{1,2})?$/.test(p))throw new Error('El precio debe ser un número');
+  const o={p,mo:fd_.get('mo'),c:fd_.get('c'),e:fd_.get('e'),d:fd_.get('d').trim(),f:[...MK.urls,...nuevas],v:!!viejo.v};
+  const text=MKT+JSON.stringify(o);
+  if(f.dataset.id)await F.updateDoc(ref('notes',f.dataset.id),{title,text});else await nuevo('notes',{title,text,shared:true,likes:[]});
+  closeModal();MK={urls:[],files:[]};if(f.dataset.id)render();else go('market');toast('Producto publicado 🛍️')});
+A.mkVendido=d=>intentar(async()=>{const n=await uno('notes',d.id),o=leeProd(n);o.v=!o.v;await F.updateDoc(ref('notes',d.id),{text:MKT+JSON.stringify(o)});render();toast(o.v?'Marcado como vendido ✅':'Vuelve a estar disponible')});
+A.mkBorrar=d=>ask('¿Borrar este producto?',()=>intentar(async()=>{await F.deleteDoc(ref('notes',d.id));go('market');toast('Producto borrado')}));
 
 /* ================= Mi vida espiritual y Biblia ================= */
 const cssB=document.createElement('style');cssB.textContent=`
