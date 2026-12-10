@@ -343,6 +343,7 @@ R.home=async()=>{
    <button class="tile" data-go="recuerdos">${ic('photo')}Recuerdos</button>
    <button class="tile" data-go="walkie">${ic('mic')}Walkie-talkie</button>
    <button class="tile" data-go="espiritual"><span style="font-size:26px;line-height:24px">✝️</span>Mi vida espiritual</button>
+   <button class="tile" data-go="resumen"><span style="font-size:26px;line-height:24px">🎊</span>Resumen de tu año</button>
   </div></div>`}};
 function evCard(e){return `<button class="evc" style="${fondo(e.id)}" data-go="event/${e.id}">${e.cover?`<img src="${e.cover}" alt="">`:''}<div class="in"><b>${esc(e.title)}</b><small>${ic('cal').replace('class="ic"','class="ic" style="width:15px;height:15px"')} ${fr(e.start,e.end)}${e.nP?` &nbsp;·&nbsp; 🖼 +${e.nP}`:''}</small></div></button>`}
 
@@ -446,7 +447,7 @@ R.config=async()=>({title:'Configuración',body:`<div class="pad">
 
 /* ================= Menú lateral ================= */
 function drawer(){const m=me();
-  const it=[['home','Inicio','home'],['members','Miembros','group'],['events','Eventos','cal'],['recuerdos','Recuerdos','photo'],['notes','Mi Bloc','note'],['oracion','Oración','heart'],['libro','Libro del mes','note'],['walkie','Walkie-talkie','mic'],['espiritual','Mi vida espiritual','heart'],['games','Juegos','game'],['places','Lugares','place'],['stats','Estadísticas','chart'],['config','Configuración','gear']];
+  const it=[['home','Inicio','home'],['members','Miembros','group'],['events','Eventos','cal'],['recuerdos','Recuerdos','photo'],['notes','Mi Bloc','note'],['oracion','Oración','heart'],['libro','Libro del mes','note'],['walkie','Walkie-talkie','mic'],['espiritual','Mi vida espiritual','heart'],['resumen','Resumen de tu año','heart'],['games','Juegos','game'],['places','Lugares','place'],['stats','Estadísticas','chart'],['config','Configuración','gear']];
   const cur=parse().v;
   if(!SOYJEFE())it.splice(it.findIndex(x=>x[0]==='config'),1);
   $('#drawer').innerHTML=`<div class="bg" data-act="closeMenu"></div><div class="pn"><div class="hd">${m?av(m,76):`<img src="${MASCOT}" style="width:76px;height:76px;border-radius:50%;box-shadow:0 0 0 3px #fff;margin:5px" alt="">`}<b>${m?esc(m.name):'PEJIS'} ${m&&m.badge==='crown'?'👑':''}</b><small>${m?esc(m.role||''):'Amigos · Fe · Aventuras'}</small></div>
@@ -1032,7 +1033,7 @@ A.cReset=d=>intentar(async()=>{if(d.s)await F.updateDoc(ref('resets',d.id),{stat
 const antes={home:R.home,perfil:R.perfil,members:R.members};
 const poster=(k,tag,id,img,em,t,sub,attr)=>`<button class="poster" data-k="${k}" style="${fondo(id)}" ${attr}>${img?(k==='li'?`<img class="bgb" src="${esc(img)}" alt=""><img class="cov" src="${esc(img)}" alt="">`:`<img src="${esc(img)}" alt="">`):`<span class="em">${em}</span>`}<span class="tag">${tag}</span><span class="in"><b>${esc(t)}</b><small>${esc(sub||'')}</small></span></button>`;
 const local=f=>/^data:image\//.test(f||'')?f:'';
-const T={ev:'📅 Evento',re:'📸 Recuerdos',or:'🙏 Oración',lu:'📍 Lugar',no:'📒 Nota',mi:'👥 Miembro',li:'📚 Libro del mes',ju:'🎮 Juegos'};
+const T={ev:'📅 Evento',re:'📸 Recuerdos',or:'🙏 Oración',lu:'📍 Lugar',no:'📒 Nota',mi:'👥 Miembro',li:'📚 Libro del mes',ju:'🎮 Juegos',rs:'🎊 Resumen 2026'};
 /* una sola tira: lo último de cada sección */
 function filas(){const cont=$('#filas');if(!cont)return;
   const e=S.events.slice().sort((a,b)=>(b.start||'').localeCompare(a.start||'')||b.created-a.created)[0];
@@ -1041,7 +1042,7 @@ function filas(){const cont=$('#filas');if(!cont)return;
   const juego=[['bible','📖','Trivia Bíblica'],['pejis','❓','Trivia Pejis'],['memory','🃏','Memory Pejis']][dayN()%3];
   cont.innerHTML=`<div class="fila">${
     (e?poster('ev',T.ev,e.id,seguro(e.cover)?liviana(e.cover,800):local(e.cover),'🙌',e.title,fr(e.start,e.end)+(e.place?' · '+e.place:''),`data-go="event/${esc(e.id)}"`):poster('ev',T.ev,'ev','','📅','Creá el primer evento','','data-act="newEvent"'))+
-    espera('re')+espera('or')+
+    espera('rs')+espera('re')+espera('or')+
     (l?poster('lu',T.lu,l.id,local(l.photo),'📍',l.name,l.date?fd(l.date):'',`data-act="openPlace" data-id="${esc(l.id)}"`):poster('lu',T.lu,'lu','','📍','Guardá el primer lugar','','data-act="newPlace"'))+
     espera('no')+espera('mi')+espera('li')+
     poster('ju',T.ju,juego[0],'',juego[1],juego[2],'Jugar ▶','data-go="games"')
@@ -1062,6 +1063,11 @@ async function filasNube(cont){
     return p?poster('or',T.or,p.id,seguro(p.photo),'🙏',p.text,(p.answered?'✅ Respondida · ':'')+'Pide '+nom(p.by),`data-go="peticion/${esc(p.id)}"`):poster('or',T.or,'or','','🙏','Compartí una petición','','data-act="cPeticion"')});
   poner('no',async()=>{const n=nuevos((await leer('notes','shared','==',true)).filter(x=>!esSerm(x)))[0];
     return n?poster('no',T.no,n.id,liviana(n.photo,800),seguro(n.photo)?'':'📒',n.title,(n.text?n.text.slice(0,90):nom(n.by)),`data-go="nota/${esc(n.id)}"`):poster('no',T.no,'no','','📒','Escribí la primera nota','','data-act="newNote"')});
+  poner('rs',async()=>{const l=await resumenes(),yo=l.find(x=>x.by===U.user);let h=yo?'':poster('rs',T.rs,'rs0','','🎊','¡Haz tu resumen del año!','10 preguntas · escribe y sube fotos ▶','data-go="resumen"');
+    nuevos(l).forEach(x=>{const a=x.a||[],ft=a.map(y=>seguro(y&&y.i)).find(Boolean)||fotoOk(PERFIL[x.by]&&PERFIL[x.by].photo);
+      h+=poster('rs',T.rs,'rs'+x.by,ft,'🎊','Resumen del año de '+nom(x.by),a[7]&&a[7].x?'Su palabra del año: '+a[7].x:'Toca para verlo ▶',`data-go="resumen/${esc(x.by)}"`)});
+    if(!h)h=poster('rs',T.rs,'rs0','','🎊','Resumen de tu año','','data-go="resumen"');
+    setTimeout(()=>{const f=cont.querySelector('.fila'),pu=cont.querySelector('.puntos');if(f&&pu)pu.innerHTML=[...f.children].map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')},0);return h});
   poner('li',async()=>{const b=(await libros())[0];return b?poster('li',T.li,b.id,seguro(b.cover),'📖',b.title,b.author||b.pages+' páginas','data-go="libro"'):poster('li',T.li,'li','','📚','Pronto habrá un libro','','data-go="libro"')});
   poner('mi',async()=>{const m=nuevos((await traerNombres()).filter(m=>m.status==='ok'))[0];
     return m?poster('mi',T.mi,m.id,fotoOk(PERFIL[m.id]&&PERFIL[m.id].photo),'😎',nom(m.id),(PERFIL[m.id]&&PERFIL[m.id].about)||'',`data-go="pejis/${esc(m.id)}"`):poster('mi',T.mi,'mi','','👥','Todavía no hay miembros','','data-go="members"')})}
@@ -1727,6 +1733,70 @@ SUB.cTop=f=>unaVez('top',async()=>{const fd=new FormData(f),nombres=fd.getAll('t
   const l=[...((PERFIL[U.user]&&PERFIL[U.user].tops)||[])],k=l.findIndex(x=>x.id===t.id);if(k>=0)l[k]=t;else l.push(t);
   await guardarTops(l);closeModal();render();toast('Top guardado 🏆')});
 A.tBorrar=d=>ask('¿Borrar este top?',()=>intentar(async()=>{await guardarTops(((PERFIL[U.user]||{}).tops||[]).filter(x=>x.id!==d.id));render();toast('Top borrado')}));
+
+
+/* ================= Resumen de tu año ================= */
+const RS_NIVEL='resumen2026';
+const PREG_RS=['¿Cuál fue tu mejor momento del año?','¿Cuál fue tu momento más triste del año?','¿Cuál fue el evento (junte, salida, paseo) que más disfrutaste?','¿Qué doctrina aumentaste en conocimiento este año?','¿Cuál fue tu lucha más grande este año?','¿Cuál fue tu victoria más grande que tuviste este año?','¿Cuál fue tu mes favorito este año?','Define en una palabra el crecimiento que tuviste este año.','¿Qué esperabas de este año que no pudiste ver, experimentar o realizar?','¿Qué es por lo que agradeces a Dios en particular este año?'];
+const resumenes=async()=>(await leer('records','level','==',RS_NIVEL)).filter(x=>Array.isArray(x.a));
+const RSTEMAS=[['#1e8e3e','#0b5a1c'],['#1976d2','#0d3b7a'],['#8e24aa','#4a148c'],['#e53935','#8e1c1c'],['#f9a825','#b26a00'],['#00897b','#004d40'],['#d81b60','#880e4f'],['#455a64','#101820'],['#6d4c41','#3e2723'],['#3949ab','#1a237e']];
+let RS=null;
+const llaveRS=()=>'pejis_res_'+(U&&U.user);
+const cargarBorrador=()=>{try{const d=JSON.parse(localStorage.getItem(llaveRS())||'null');if(d&&Array.isArray(d.ans))return d}catch(e){}return null};
+const guardaBorrador=()=>{try{localStorage.setItem(llaveRS(),JSON.stringify({i:RS.i,ans:RS.ans}))}catch(e){}};
+const cssRS=document.createElement('style');cssRS.textContent=`
+.rq{padding:16px}.rq .bar2{height:8px;background:#d8e8d8;border-radius:8px;overflow:hidden;margin:6px 0 16px}.rq .bar2 i{display:block;height:100%;background:linear-gradient(90deg,var(--g3),var(--g1))}
+.rq h2{font-size:23px;line-height:1.25;color:var(--g1);margin:0 0 14px}
+.rq textarea{width:100%;box-sizing:border-box;min-height:150px;font-size:17px}
+.rq .fp{display:flex;align-items:center;gap:12px;margin:12px 0}.rq .fp img{width:84px;height:84px;object-fit:cover;border-radius:14px;box-shadow:0 2px 8px #0004}
+.rq .nv{display:flex;gap:10px;margin-top:16px}.rq .nv .btn{flex:1}
+.rv{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;height:calc(100dvh - 190px);margin:0 -0px;scrollbar-width:none}
+.rv::-webkit-scrollbar{display:none}
+.rs1{flex:0 0 100%;scroll-snap-align:center;overflow-y:auto;padding:26px 22px 40px;color:#fff;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;text-align:center}
+.rs1 .q{font-size:15px;font-weight:700;opacity:.9;letter-spacing:.3px}.rs1 .r{font-size:26px;font-weight:800;line-height:1.3;margin:16px 0;white-space:pre-wrap;word-break:break-word;text-shadow:0 2px 8px #0005}
+.rs1 .r.c{font-size:42px}.rs1 img.ft{max-width:100%;max-height:42%;border-radius:18px;box-shadow:0 6px 20px #0006;margin:6px auto 0;object-fit:cover}
+.rs1 .num{font-size:13px;opacity:.7;margin-top:10px}.rs1 .av{margin:0 auto 12px}
+.rvd{display:flex;gap:5px;justify-content:center;margin:10px 0}.rvd i{width:7px;height:7px;border-radius:50%;background:#0003}.rvd i.on{background:var(--g1);width:18px;border-radius:5px}`;document.head.appendChild(cssRS);
+R.resumen=vista('Resumen del año',async id=>{if(!activo())return{title:'Resumen del año',body:`<div class="pad">${empty('🔒','Entra con tu usuario para hacer tu resumen.')}</div>`};
+  await traerNombres();
+  if(id==='q'){RS=RS||{i:0,ans:Array.from({length:10},()=>({x:'',i:''})),file:null,fin:false};
+    if(RS.fin)return{title:'¡Listo!',body:`<div class="pad"><div class="card post" style="text-align:center;padding:26px 16px"><div style="font-size:64px">🎉</div><h2 style="color:var(--g1)">¡Felicidades!</h2><p style="font-size:18px">Completaste tu resumen del año.<br>Ahora todos van a ver tu resumen.</p>
+      <button class="btn" data-go="resumen/${esc(U.user)}">👀 Ver mi resumen</button><div style="height:10px"></div><button class="btn ghost" data-go="home">Ir al inicio</button></div></div>`};
+    const i=RS.i,a=RS.ans[i];
+    return{title:`Pregunta ${i+1} de 10`,body:`<div class="rq"><div class="bar2"><i style="width:${(i/10)*100}%"></i></div><h2>${esc(PREG_RS[i])}</h2>
+    <textarea id="rsx" maxlength="700" placeholder="Escribe tu respuesta aquí…">${esc(a.x)}</textarea>
+    <div class="fp"><div><b>Responde con una foto</b><br><small style="color:var(--mu)">(opcional)</small></div><label class="btn ghost sm" style="cursor:pointer;margin:0">📷 Subir foto<input type="file" accept="image/*" hidden data-rsfoto="1"></label><img id="rsp" src="${seguro(a.i)?esc(a.i):''}" alt="" ${seguro(a.i)?'':'hidden'}></div>
+    <div class="nv">${i>0?'<button class="btn ghost" data-act="rsAtras">‹ Atrás</button>':''}<button class="btn" data-act="rsSig">${i===9?'Terminar ✅':'Siguiente ›'}</button></div></div>`}}
+  const l=await resumenes(),yo=l.find(x=>x.by===U.user);
+  if(id&&id!=='q'){const x=l.find(y=>y.by===id);if(!x)return{title:'Resumen del año',body:`<div class="pad">${empty('🤷','Todavía no completó su resumen.')}</div>`};
+    const a=x.a,[c0,c1]=RSTEMAS[0];
+    const sl=[`<div class="rs1" style="background:linear-gradient(160deg,${c0},${c1})">${cara(x.by,110)}<div class="r" style="font-size:30px">Mi año 2026</div><div class="q">${esc(nom(x.by))}</div><div class="num">Desliza ➡</div></div>`].concat(a.map((y,k)=>{const [p,q]=RSTEMAS[(k+1)%10],f=seguro(y.i),corta=(y.x||'').length<18&&!f;
+      return `<div class="rs1" style="background:linear-gradient(160deg,${p},${q})"><div class="q">${esc(PREG_RS[k])}</div>${y.x?`<div class="r ${corta?'c':''}">${esc(y.x)}</div>`:''}${f?`<img class="ft" src="${esc(f)}" alt="" data-act="verImg" data-src="${esc(f)}" data-n="${esc(nom(x.by))}">`:''}<div class="num">${k+1} / 10</div></div>`}))
+      .concat([`<div class="rs1" style="background:linear-gradient(160deg,#37474f,#101820)"><div style="font-size:60px">🙏</div><div class="r">Gracias por compartir tu año, ${esc(nom(x.by))}</div><div class="num">Fin</div></div>`]);
+    return{title:'Año de '+nom(x.by),after:()=>{const rv=$('.rv'),d=document.querySelectorAll('.rvd i');if(rv)rv.addEventListener('scroll',()=>{const n=Math.round(rv.scrollLeft/rv.clientWidth);d.forEach((p,k)=>p.className=k===n?'on':'')},{passive:true})},
+      body:`<div class="rv">${sl.join('')}</div><div class="rvd">${sl.map((_,k)=>`<i class="${k?'':'on'}"></i>`).join('')}</div>`}}
+  const bor=cargarBorrador(),hechas=bor?bor.ans.filter(z=>z.x||z.i).length:0;
+  return{title:'Resumen de tu año',body:`<div class="pad"><div class="card post" style="text-align:center"><div style="font-size:48px">🎊</div><h3 style="margin:4px 0">Resumen de tu año 2026</h3><p style="color:var(--mu);margin:4px 0 10px">10 preguntas para recordar tu año. Escribe tu respuesta y, si quieres, sube una foto. Al terminar, todos verán tu resumen.</p>
+    ${yo?`<button class="btn" data-go="resumen/${esc(U.user)}">👀 Ver mi resumen</button><div style="height:8px"></div><button class="btn ghost" data-act="rsEmpezar" data-r="1">✏️ Cambiar mis respuestas</button>`:`<button class="btn" data-act="rsEmpezar">${hechas?'Continuar mi resumen ('+hechas+'/10)':'Empezar ▶'}</button>`}</div>
+    <div class="bt">RESÚMENES DEL GRUPO (${l.length})</div>${l.length?nuevos(l).map(x=>`<button class="com conf" style="width:100%;text-align:left" data-go="resumen/${esc(x.by)}">${cara(x.by,40)}<span><b>${esc(nom(x.by))}</b><br><small style="color:var(--mu)">${x.a&&x.a[7]&&x.a[7].x?'Su palabra del año: '+esc(x.a[7].x):'Toca para verlo'}</small></span></button>`).join(''):empty('🎊','Todavía nadie completó su resumen. ¡Sé el primero!')}</div>`}});
+A.rsEmpezar=d=>{const bor=cargarBorrador();RS={i:0,ans:Array.from({length:10},()=>({x:'',i:''})),file:null,fin:false};
+  if(d&&d.r){RS.ans=resumenPropio?resumenPropio.map(y=>({x:y.x||'',i:y.i||''})):RS.ans}
+  else if(bor){RS.ans=bor.ans;RS.i=Math.min(9,bor.i||0)}
+  go('resumen/q')};
+let resumenPropio=null;
+const _resBase=R.resumen;
+R.resumen=async id=>{if(activo()&&!id){try{const m=(await resumenes()).find(x=>x.by===U.user);resumenPropio=m?m.a:null}catch(e){}}return _resBase(id)};
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.rsfoto&&t.files[0]){RS.file=t.files[0];const im=$('#rsp');im.src=URL.createObjectURL(t.files[0]);im.hidden=false}});
+const tomaTexto=()=>{const t=$('#rsx');if(t)RS.ans[RS.i].x=t.value.trim()};
+A.rsAtras=()=>{tomaTexto();RS.file=null;RS.i=Math.max(0,RS.i-1);guardaBorrador();render()};
+A.rsSig=()=>unaVez('rssig',async()=>{tomaTexto();const a=RS.ans[RS.i];
+  if(!a.x&&!RS.file&&!seguro(a.i))throw new Error('Responde esta pregunta para continuar (escribe algo o sube una foto)');
+  if(RS.file){toast('Subiendo tu foto…',600000);const chica=await imgBlob(RS.file,900,.82);a.i=(await subirArchivo(new File([chica],'resumen.jpg',{type:'image/jpeg'}),'photo',true)).url;RS.file=null}
+  if(RS.i<9){RS.i++;guardaBorrador();window.scrollTo(0,0);$('#view').scrollTop=0;await render();return}
+  toast('Guardando tu resumen…',600000);
+  await F.setDoc(ref('records',RS_NIVEL+'_'+U.user),{by:U.user,level:RS_NIVEL,score:10,ms:0,tot:10,t:Date.now(),a:RS.ans.map(y=>({x:y.x||'',i:seguro(y.i)}))});
+  try{localStorage.removeItem(llaveRS())}catch(e){}
+  RS.fin=true;await render();toast('¡Resumen publicado! 🎉')});
 
 /* ================= Mi vida espiritual y Biblia ================= */
 const cssB=document.createElement('style');cssB.textContent=`
