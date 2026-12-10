@@ -781,7 +781,7 @@ const correo=(user,ver)=>E(user+'.'+ver);
 const soyAdmin=()=>!!(U&&U.user===ADMIN&&U.status==='ok');
 const activo=()=>!!(U&&U.status==='ok');
 const nom=u=>NOMBRES[u]||u;
-const seguro=u=>String(u||'').startsWith('https://res.cloudinary.com/')?u:'';
+const seguro=u=>/^https:\/\/(res\.cloudinary\.com|is\d-ssl\.mzstatic\.com|image\.tmdb\.org)\//.test(String(u||''))?u:'';
 const cuando=t=>{const d=new Date(t||Date.now());return `${d.getDate()} ${MES[d.getMonth()]}. ${d.getFullYear()}`};
 const firma=x=>`<div class="quien conf">${cara(x.by)}<span>Subido por <b>${esc(nom(x.by))}</b> · ${cuando(x.t)}</span></div>`;
 const ref=(c,id)=>F.doc(fdb,c,id);
@@ -1681,14 +1681,15 @@ const cssT=document.createElement('style');cssT.textContent=`
 .tr.r2 .rk{background:linear-gradient(135deg,#eceff1,#b0bec5);color:#37474f}.tr.r3 .rk{background:linear-gradient(135deg,#ffccbc,#d7915f);color:#5a2d0c}
 .fti{display:flex;gap:8px;align-items:center;background:#f3f9f3;border-radius:14px;padding:8px;margin-bottom:8px}
 .fti .rk{min-width:28px;height:28px;border-radius:50%;background:var(--g2);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:14px}
-.fti .fb{flex:1;min-width:0}.fti .fi{display:flex;align-items:center;gap:8px;margin-top:6px}.fti .tp{width:40px;height:40px;border-radius:8px;object-fit:cover}
+.fti .fb{flex:1;min-width:0}.fti .fi{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px}.fti .tp{width:40px;height:40px;border-radius:8px;object-fit:cover}
 .fti .mv{display:flex;flex-direction:column;gap:4px}.fti .mv button{padding:2px 9px;background:#fff;border-radius:8px;box-shadow:0 1px 3px #0003;color:var(--g1)}
 .tsw{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}.tsw label{cursor:pointer}.tsw input{display:none}.tsw span{display:inline-block;width:34px;height:34px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 4px #0005}.tsw input:checked+span{box-shadow:0 0 0 3px var(--g1)}
 .tsw.em span{width:auto;height:auto;border:0;background:#fff;font-size:24px;padding:2px 6px;border-radius:10px}.tsw.em input:checked+span{background:#d8efd8}`;document.head.appendChild(cssT);
 const MEDALLA=['🥇','🥈','🥉'];
 const topCard=(t,u,edit)=>{const [c1,c2]=TEMAS[t.theme]||TEMAS.verde,its=(t.items||[]).filter(x=>x.n||x.img);
   return `<div class="tp0"><div class="th" style="background:linear-gradient(135deg,${c1},${c2})"><span class="e">${esc(t.emoji||'🏆')}</span><div><h3>${esc(t.title)}</h3><small>de ${esc(nom(u))}</small></div><button class="cp" data-act="tCopiar" data-u="${esc(u)}" data-id="${esc(t.id)}" aria-label="Copiar">📋</button></div>
-  ${its.map((x,i)=>`<div class="tr ${i<3?'r'+(i+1):''}"><span class="rk">${i<3?MEDALLA[i]:i+1}</span>${seguro(x.img)?`<img class="im" src="${esc(x.img)}" loading="lazy" alt="" data-act="verImg" data-src="${esc(x.img)}" data-n="${esc(x.n||'')}">`:''}<span class="nm">${esc(x.n||'')}</span></div>`).join('')}
+  ${its.map((x,i)=>`<div class="tr ${i<3?'r'+(i+1):''}"><span class="rk">${i<3?MEDALLA[i]:i+1}</span>${seguro(x.img)?`<img class="im" src="${esc(x.img)}" loading="lazy" alt="" data-act="verImg" data-src="${esc(x.img)}" data-n="${esc(x.n||'')}">`:''}<span class="nm">${esc(x.n||'')}${musHtml(x)}</span></div>`).join('')}
+  ${its.some(x=>tmdbOk(x.link))?'<div class="quien" style="padding:6px 14px">Imágenes de TMDB. Esta app usa la API de TMDB, pero no está avalada ni certificada por TMDB.</div>':''}
   ${edit?`<div class="acc" style="padding:10px 14px;justify-content:flex-end"><button class="si" data-act="tEditar" data-id="${esc(t.id)}">✏️ Editar</button><button class="no" data-act="tBorrar" data-id="${esc(t.id)}">${ic('trash')}</button></div>`:''}</div>`};
 const topsHtml=(p,u)=>{const l=Array.isArray(p.tops)?p.tops:[];if(!l.length)return "";
   return `<div style="padding:0 12px 6px"><div class="bt" style="text-align:center">🏆 MIS TOPS</div>${l.map(t=>topCard(t,u,false)).join('')}</div>`};
@@ -1702,7 +1703,7 @@ R.mistops=vista('Mis Tops',async()=>{if(!activo())return{title:'Mis Tops',body:e
   await traerNombres();const l=(PERFIL[U.user]&&PERFIL[U.user].tops)||[];
   return{title:'Mis Tops',body:`<div class="pad"><div class="card post" style="text-align:center"><div style="font-size:38px">🏆</div><p style="margin:6px 0 0;color:var(--mu)">Crea tus rankings: canciones, películas, libros, youtubers… El puesto 1 va arriba.</p></div>
   <button class="btn" data-act="tNuevo">${ic('add')} Crear un top</button>${l.map(t=>topCard(t,U.user,true)).join('')}</div>`}});
-const filaTop=(i,x={})=>`<div class="fti"><span class="rk">${i}</span><div class="fb"><input name="tn" maxlength="80" placeholder="Nombre" value="${esc(x.n||'')}"><div class="fi"><label class="btn ghost sm" style="cursor:pointer;margin:0">🖼️ Imagen<input type="file" name="tf" accept="image/*" hidden data-tpick="1"></label><img class="tp" src="${seguro(x.img)?esc(x.img):''}" alt="" ${seguro(x.img)?'':'hidden'}></div></div><div class="mv"><button type="button" data-act="tUp">▲</button><button type="button" data-act="tDown">▼</button></div><input type="hidden" name="ti" value="${esc(seguro(x.img))}"></div>`;
+const filaTop=(i,x={})=>`<div class="fti"><span class="rk">${i}</span><div class="fb"><input name="tn" maxlength="80" placeholder="Nombre" value="${esc(x.n||'')}"><input type="hidden" name="tpre" value="${esc(x.pre||'')}"><input type="hidden" name="tlink" value="${esc(x.link||'')}"><div class="fi"><button type="button" class="btn ghost sm" style="margin:0" data-act="tBusca" data-tipo="musica">🎵 Canción</button><button type="button" class="btn ghost sm" style="margin:0" data-act="tBusca" data-tipo="cine">🎬 Peli</button><label class="btn ghost sm" style="cursor:pointer;margin:0">🖼️ Imagen<input type="file" name="tf" accept="image/*" hidden data-tpick="1"></label><img class="tp" src="${seguro(x.img)?esc(x.img):''}" alt="" ${seguro(x.img)?'':'hidden'}></div><div class="mres"></div></div><div class="mv"><button type="button" data-act="tUp">▲</button><button type="button" data-act="tDown">▼</button></div><input type="hidden" name="ti" value="${esc(seguro(x.img))}"></div>`;
 const renumTop=()=>document.querySelectorAll('#tfil .fti').forEach((r,i)=>r.querySelector('.rk').textContent=i+1);
 function topForm(t){const its=(t&&t.items)||[];const n=t?Math.max(its.length,1):5;
   formu(t?'Editar top':'Crear un top','cTop',`<label>Título<input name="title" required maxlength="60" placeholder="Ej: Mi Top 5 de canciones" value="${esc(t&&t.title)}"></label>
@@ -1722,18 +1723,69 @@ A.tEditar=d=>{const t=((PERFIL[U.user]||{}).tops||[]).find(x=>x.id===d.id);if(t)
 async function guardarTops(tops){const r=ref('profiles',U.user);
   try{await F.updateDoc(r,{tops})}catch(e){await F.setDoc(r,{...(PERFIL[U.user]||{}),tops})}
   PERFIL[U.user]={...(PERFIL[U.user]||{}),tops}}
-SUB.cTop=f=>unaVez('top',async()=>{const fd=new FormData(f),nombres=fd.getAll('tn'),files=fd.getAll('tf'),imgs=fd.getAll('ti');
+SUB.cTop=f=>unaVez('top',async()=>{const fd=new FormData(f),nombres=fd.getAll('tn'),files=fd.getAll('tf'),imgs=fd.getAll('ti'),pres=fd.getAll('tpre'),links=fd.getAll('tlink');
   const title=fd.get('title').trim();if(!title)throw new Error('Ponle un título a tu top');
   const items=[];let sub=0;
   for(let i=0;i<nombres.length;i++){const n=nombres[i].trim(),fl=files[i],old=seguro(imgs[i]);let img=old;
     if(fl&&fl.size){toast(`Subiendo imagen ${++sub}…`,600000);const chica=await imgBlob(fl,700,.8);img=(await subirArchivo(new File([chica],'top.jpg',{type:'image/jpeg'}),'photo',true)).url}
-    items.push({n,img})}
+    items.push({n,img,pre:audioOk(pres[i]),link:enlaceOk(links[i])})}
   const vistos=items.filter(x=>x.n||x.img);if(!vistos.length)throw new Error('Agrega al menos un puesto');
   const t={id:f.dataset.id||uid(),title,emoji:fd.get('emoji')||'🏆',theme:fd.get('theme')||'verde',items:vistos};
   const l=[...((PERFIL[U.user]&&PERFIL[U.user].tops)||[])],k=l.findIndex(x=>x.id===t.id);if(k>=0)l[k]=t;else l.push(t);
   await guardarTops(l);closeModal();render();toast('Top guardado 🏆')});
 A.tBorrar=d=>ask('¿Borrar este top?',()=>intentar(async()=>{await guardarTops(((PERFIL[U.user]||{}).tops||[]).filter(x=>x.id!==d.id));render();toast('Top borrado')}));
 
+
+/* ================= Buscador de canciones (catálogo de Apple) ================= */
+const cssMus=document.createElement('style');cssMus.textContent=`.mres{margin-top:6px}.mres button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:7px;border-bottom:1px solid #e3eee3;background:#fff}.mres img{width:44px;height:44px;border-radius:8px;flex:none}.mres span{min-width:0;overflow-wrap:anywhere}.mres small{display:block;color:var(--mu)}.mres p{margin:6px 0;color:var(--mu);font-size:13.5px}
+.mus{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px}.mus button,.mus a{padding:5px 9px;border-radius:16px;background:var(--g4);color:var(--g1);font-weight:700;font-size:12px;text-decoration:none;white-space:nowrap}`;document.head.appendChild(cssMus);
+const audioOk=u=>/^https:\/\/audio[a-z0-9-]*\.itunes\.apple\.com\//.test(u||'')?u:'';
+const appleOk=u=>/^https:\/\/(music|itunes)\.apple\.com\//.test(u||'')?u:'';
+const TMDB_KEY='e3febd5371ef271f69ab57a793ad4042';
+const tmdbOk=u=>/^https:\/\/www\.themoviedb\.org\/(movie|tv)\/\d+$/.test(u||'')?u:'';
+const enlaceOk=u=>appleOk(u)||tmdbOk(u);
+async function buscarCine(q){const r=await fetch(`https://api.themoviedb.org/3/search/multi?api_key=${TMDB_KEY}&language=es-MX&include_adult=false&query=${encodeURIComponent(q)}`);
+  if(!r.ok)throw new Error('TMDB '+r.status);
+  return ((await r.json()).results||[]).filter(x=>x.media_type==='movie'||x.media_type==='tv').slice(0,8).map(x=>{const anio=String(x.release_date||x.first_air_date||'').slice(0,4),
+    pic=/^\/[\w.-]+$/.test(x.poster_path||'')?'https://image.tmdb.org/t/p/':'';
+    return{nombre:(x.title||x.name)+(anio?` (${anio})`:''),sub:x.media_type==='tv'?'Serie':'Película',mini:pic&&pic+'w92'+x.poster_path,img:pic&&pic+'w500'+x.poster_path,pre:'',link:`https://www.themoviedb.org/${x.media_type}/${+x.id}`}})}
+const musHtml=x=>tmdbOk(x.link)?`<span class="mus"><a href="${esc(x.link)}" target="_blank" rel="noopener">Ver en TMDB</a></span>`:audioOk(x.pre)||appleOk(x.link)?`<span class="mus">${audioOk(x.pre)?`<button data-act="tOir" data-src="${esc(x.pre)}">▶</button>`:''}${appleOk(x.link)?`<a href="${esc(x.link)}" target="_blank" rel="noopener">Apple Music</a>`:''}</span>`:'';
+let SONANDO=null,SONBTN=null;
+function callar(){if(SONANDO)SONANDO.pause();if(SONBTN)SONBTN.textContent='▶';SONANDO=SONBTN=null}
+A.tOir=(d,el)=>{const mismo=SONBTN===el;callar();if(mismo||!audioOk(d.src))return;
+  SONANDO=new Audio(d.src);SONBTN=el;el.textContent='⏸';SONANDO.onended=callar;SONANDO.play().catch(()=>{callar();toast('No pude reproducir el adelanto')})};
+addEventListener('hashchange',callar);
+function porScript(url){return new Promise((ok,mal)=>{const f='mus'+Date.now()+Math.floor(Math.random()*1e4),s=document.createElement('script');
+  const fin=()=>{clearTimeout(t);delete window[f];s.remove()},t=setTimeout(()=>{fin();mal(new Error('sin respuesta'))},9000);
+  window[f]=d=>{fin();ok(d)};s.onerror=()=>{fin();mal(new Error('sin conexión'))};s.src=url+'&callback='+f;document.head.appendChild(s)})}
+async function buscarMusica(q){const url='https://itunes.apple.com/search?media=music&entity=song&limit=8&country=US&term='+encodeURIComponent(q);
+  try{const r=await fetch(url);if(!r.ok)throw 0;return (await r.json()).results||[]}catch(e){return (await porScript(url)).results||[]}}
+async function canciones(q){return (await buscarMusica(q)).map(c=>({nombre:`${c.trackName} - ${c.artistName}`,titulo:c.trackName,sub:c.artistName,mini:c.artworkUrl60,
+  img:String(c.artworkUrl100||'').replace('100x100','600x600'),pre:c.previewUrl,link:c.trackViewUrl}))}
+async function sugerir(fila,tipo){const inp=fila.querySelector('[name=tn]'),caja=fila.querySelector('.mres'),q=inp.value.trim();
+  if(q.length<3){caja.innerHTML='';return}
+  const turno=caja.dataset.t=String(+(caja.dataset.t||0)+1);caja.innerHTML='<p>Buscando…</p>';
+  try{const l=await (tipo==='cine'?buscarCine:canciones)(q);if(caja.dataset.t!==turno)return;
+    caja.RES=l;caja.innerHTML=l.length?l.map((c,i)=>`<button type="button" data-act="tElige" data-i="${i}"><img src="${esc(seguro(c.mini))}" alt=""><span>${esc(c.titulo||c.nombre)}<small>${esc(c.sub)}</small></span></button>`).join('')+'<button type="button" data-act="tCierra">✕ Cerrar</button>'+(tipo==='cine'?'<p>Datos e imágenes de TMDB. Esta app usa la API de TMDB, pero no está avalada ni certificada por TMDB.</p>':''):'<p>No la encontré. Podés dejarla escrita a mano.</p>'}
+  catch(e){console.warn(e);if(caja.dataset.t===turno)caja.innerHTML='<p>No pude buscar. Revisá tu internet.</p>'}}
+function cerrar(caja){caja.dataset.t=String(+(caja.dataset.t||0)+1);caja.innerHTML=''}
+A.tBusca=(d,el)=>{const f=el.closest('.fti');if(f.querySelector('[name=tn]').value.trim().length<3)return toast('Escribí primero el nombre (3 letras o más)',3500);sugerir(f,d.tipo)};
+A.tCierra=(d,el)=>cerrar(el.closest('.mres'));
+A.tElige=(d,el)=>{const caja=el.closest('.mres'),f=el.closest('.fti'),c=caja.RES[+d.i],img=seguro(c.img);
+  f.querySelector('[name=tn]').value=c.nombre.slice(0,80);
+  f.querySelector('[name=ti]').value=img;f.querySelector('[name=tpre]').value=audioOk(c.pre);f.querySelector('[name=tlink]').value=enlaceOk(c.link);
+  f.querySelector('[name=tf]').value='';const v=f.querySelector('.tp');v.src=img;v.hidden=!img;cerrar(caja)};
+/* si el top es de música, sugiere solo mientras se escribe */
+let esperaMus;
+document.addEventListener('input',e=>{const t=e.target;if(!t||t.name!=='tn')return;const f=t.closest('.fti'),form=t.closest('form');if(!f||!form)return;
+  /* si cambia el texto, la canción elegida antes ya no corresponde */
+  if(f.querySelector('[name=tpre]').value||f.querySelector('[name=tlink]').value){f.querySelector('[name=tpre]').value='';f.querySelector('[name=tlink]').value='';
+    const i=f.querySelector('[name=ti]');if(/mzstatic|image\.tmdb/.test(i.value)){i.value='';f.querySelector('.tp').hidden=true}}
+  const emo=(form.querySelector('[name=emoji]:checked')||{}).value;
+  const titulo=form.querySelector('[name=title]').value;
+  const tipo=/pel[ií]|serie|cine|anime|novela/i.test(titulo)?'cine':/canci|m[uú]sic|cantante|alabanza|himno/i.test(titulo)?'musica':['🎬','📺'].includes(emo)?'cine':['🎵','🎶','🎤','🎧'].includes(emo)?'musica':'';
+  if(!tipo)return;
+  clearTimeout(esperaMus);esperaMus=setTimeout(()=>sugerir(f,tipo),800)});
 
 /* ================= Resumen de tu año ================= */
 const RS_NIVEL='resumen2026';
@@ -2234,6 +2286,62 @@ R.walkie=vista('Walkie-talkie',async()=>{limpiarJuego();
 
 /* ---------- Arranque ---------- */
 const primero=()=>{if(db)render();else setTimeout(primero,200)};
+/* ================= Trivia Pejis por miembro ================= */
+const TP_MIN=10;
+const cssTrivia=document.createElement('style');cssTrivia.textContent=`.tpg{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tpc{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;text-align:center;min-width:0}.tpc .av{margin:0}.tpc b{overflow-wrap:anywhere}.tpc small{color:var(--mu)}.tpc.no{opacity:.6}.tpc.si small{color:var(--g2);font-weight:700}`;document.head.appendChild(cssTrivia);
+let TP={};
+const tpValidas=l=>(Array.isArray(l)?l:[]).filter(t=>t&&t.q&&t.a&&Array.isArray(t.w));
+const tpArma=t=>({q:t.q,a:t.a,opts:shuffle([t.a,...t.w])});
+const tpLista=l=>`<div class="card list">${l.map(t=>`<div class="it"><div class="m"><b style="white-space:normal">${esc(t.q)}</b><small>✔ ${esc(t.a)}</small></div><button data-act="tpBorrar" data-id="${esc(t.id)}" data-g="${t.g?1:''}" style="color:#c0392b">${ic('trash')}</button></div>`).join('')}</div>`;
+/* las automáticas (apodos, cumpleaños, roles) sin las guardadas solo en este celular */
+function tpAuto(){const x=S.trivia;S.trivia=[];try{return pejisQs()}finally{S.trivia=x}}
+function tpAzar(){const todas=Object.values(TP).flat().map(tpArma),auto=shuffle(tpAuto());
+  /* primero las que escribió cada uno; las automáticas solo completan */
+  return [...shuffle(todas).slice(0,10),...auto].slice(0,10)}
+async function tpTraer(){const[ms,a,g]=await Promise.all([traerNombres(),leer('records','level','==','preguntas'),leer('records','level','==','preguntasg')]);
+  TP={};a.forEach(r=>TP[r.by]=tpValidas(r.qs));TP['*']=g.filter(r=>r.by===ADMIN).flatMap(r=>tpValidas(r.qs));
+  return ms.filter(m=>m.status==='ok').sort((x,y)=>nom(x.id).localeCompare(nom(y.id)))}
+const vistaTrivia=vista('Trivia Pejis',async()=>{const ms=await tpTraer(),azar=tpAzar(),yo=U.user;
+  ms.sort((x,y)=>(y.id===yo)-(x.id===yo));
+  const mias=(TP[yo]||[]).length;
+  return{title:'Trivia Pejis',body:`<div class="pad"><div class="card" style="padding:18px;text-align:center"><div style="font-size:46px">🎲</div><h3 style="margin:4px 0">Al azar</h3><p style="color:var(--mu);font-size:14px">Preguntas mezcladas de todos.</p>${azar.length?'<button class="btn" id="pj">Jugar ▶</button>':'<p style="color:var(--g2);font-weight:600">Todavía no hay preguntas.</p>'}<div style="height:10px"></div><button class="btn ghost" data-go="game/misq">${ic('add')} Mis preguntas (${mias})</button></div>
+  <div class="sec"><h3>¿Cuánto conoces a…?</h3></div><div class="tpg">${ms.map(m=>{const n=(TP[m.id]||[]).length,mio=m.id===yo,ok=n>=TP_MIN;
+    return `<button class="card tpc ${mio||ok?'':'no'} ${ok?'si':''}" ${mio?'data-go="game/misq"':`data-act="tpJugar" data-u="${esc(m.id)}"`}>${cara(m.id,72)}<b>${esc(nom(m.id))}${mio?' (yo)':''}</b><small>${mio?(ok?`${n} preguntas · editar`:`${n}/${TP_MIN} · agregar`):(ok?'Jugar ▶':`🔒 ${n}/${TP_MIN}`)}</small></button>`}).join('')}</div></div>`,
+  after:()=>{const b=$('#pj');if(b)b.onclick=()=>quizStart('Trivia Pejis',tpAzar(),'pejis')}}});
+const vistaMisQ=vista('Mis preguntas',async()=>{await tpTraer();const l=TP[U.user]||[],n=l.length,
+    viejas=soyAdmin()?S.trivia.length:0,grupo=soyAdmin()?(TP['*']||[]).map(t=>({...t,g:1})):[];
+  return{title:'Mis preguntas',body:`<div class="pad"><div class="card" style="padding:16px;text-align:center">${cara(U.user,72)}<h3 style="margin:6px 0">${n>=TP_MIN?`✅ ${n} preguntas`:`${n} de ${TP_MIN} preguntas`}</h3><div class="barra"><i style="width:${Math.min(100,n*10)}%"></i></div><p style="color:var(--mu);font-size:14px">${n>=TP_MIN?'Ya pueden jugar sobre vos. Podés seguir agregando.':`Escribí preguntas sobre vos. Con ${TP_MIN} se desbloquea tu nombre.`}</p><button class="btn" data-act="newQ">${ic('add')} Agregar pregunta</button></div>
+  ${n?`<div class="sec"><h3>Solo vos ves esta lista</h3></div>${tpLista(l)}`:''}
+  ${viejas?`<div class="sec"><h3>Preguntas que ya tenías (${viejas})</h3></div><div class="card" style="padding:14px"><p style="margin-top:0">Están solo en este celular. Compartilas para que salgan en "Al azar".</p><button class="btn" data-act="tpCompartir">Compartir en Al azar</button></div>`:''}
+  ${grupo.length?`<div class="sec"><h3>Preguntas del grupo (Al azar)</h3></div>${tpLista(grupo)}`:''}
+  <div style="height:10px"></div><button class="btn ghost" data-go="game/pejis">Volver a Trivia Pejis</button></div>`}});
+const juegoTP=R.game;
+R.game=async id=>{if(id==='pejis'){limpiarJuego();return vistaTrivia()}if(id==='misq'){limpiarJuego();return vistaMisQ()}return juegoTP(id)};
+
+function tpJugarA(u){const l=TP[u]||[];
+  if(l.length<TP_MIN)return toast(`🔒 ${nom(u)} tiene ${l.length} de ${TP_MIN} preguntas`,3500);
+  quizStart('¿Cuánto conoces a '+nom(u)+'?',l.map(tpArma),'pjm-'+u);toast('¿Cuánto conoces a '+nom(u)+'?',2500)}
+A.tpJugar=d=>tpJugarA(d.u);
+const otraVez=A.quizAgain;
+A.quizAgain=d=>{if(G.kind.startsWith('pjm-'))return tpJugarA(G.kind.slice(4));if(G.kind==='pejis')return quizStart('Trivia Pejis',tpAzar(),'pejis');return otraVez(d)};
+const finBase=ALFIN;
+ALFIN=g=>{if(!g.kind.startsWith('pjm-'))return finBase(g);const x=$('#rec');if(x)x.textContent=`Así de bien conoces a ${nom(g.kind.slice(4))}`};
+
+/* cada uno guarda solo su propia lista */
+async function tpCambiar(nivel,fn){const id=nivel+'_'+U.user,d=await uno('records',id),qs=fn(tpValidas(d&&d.qs));
+  await F.setDoc(ref('records',id),{by:U.user,level:nivel,score:qs.length,ms:0,tot:qs.length,t:Date.now(),qs})}
+A.newQ=()=>{if(!activo())return toast('Entrá con tu usuario primero');
+  formu('Nueva pregunta sobre vos','tpNueva',`<label>Pregunta<input name="q" required maxlength="140" placeholder="¿Cuál es mi comida favorita?"></label><label>Respuesta correcta<input name="a" required maxlength="60"></label><label>Incorrecta 1<input name="w1" required maxlength="60"></label><label>Incorrecta 2 (opcional)<input name="w2" maxlength="60"></label><label>Incorrecta 3 (opcional)<input name="w3" maxlength="60"></label>`,'Guardar')};
+SUB.tpNueva=f=>unaVez('tpq',async()=>{const d=Object.fromEntries(new FormData(f)),q=d.q.trim(),a=d.a.trim(),
+    w=[d.w1,d.w2,d.w3].map(x=>(x||'').trim()).filter(Boolean);
+  if(!q||!a||!w.length)throw new Error('Completá la pregunta, la correcta y una incorrecta');
+  if(new Set([a,...w].map(x=>x.toLowerCase())).size!==w.length+1)throw new Error('Las respuestas no pueden repetirse');
+  await tpCambiar('preguntas',l=>[...l,{id:uid(),q,a,w}]);closeModal();await render();toast('Pregunta agregada ✅')});
+A.tpBorrar=d=>ask('¿Eliminar esta pregunta?',()=>intentar(async()=>{await tpCambiar(d.g?'preguntasg':'preguntas',l=>l.filter(t=>t.id!==d.id));await render()}));
+A.tpCompartir=()=>unaVez('tpc',async()=>{const v=[...S.trivia];
+  await tpCambiar('preguntasg',l=>[...l,...v.filter(t=>!l.some(x=>x.id===t.id)).map(t=>({id:t.id,q:t.q,a:t.a,w:t.w}))]);
+  for(const t of v)await dbDel('trivia',t.id);S.trivia=[];await render();toast('Compartidas ✅')});
+
 (async()=>{try{
   const[a,b,c]=await Promise.all(['app','auth','firestore'].map(n=>import(SDK+'firebase-'+n+'.js')));
   F={...a,...b,...c};const app=F.initializeApp(CFG);auth=F.getAuth(app);fdb=F.getFirestore(app);
