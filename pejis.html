@@ -756,11 +756,11 @@ const ADMIN='mauricio',SDK='https://www.gstatic.com/firebasejs/10.12.5/';
 let F,auth,fdb,listo=false,fallo=false,quitar=[];
 let U=null;      /* {user,name,status} de la cuenta abierta */
 let PIDE=null;   /* pedido de cambio de contraseña de este celular */
-let NOMBRES={},PENDIENTES=0,PERFIL={},FOTO;
+let NOMBRES={},PENDIENTES=0,PERFIL={},FOTO,ACEPTADOS=[];
 const fotoOk=f=>/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(f||'')?f:'';
 const cara=(u,t=26)=>av({name:nom(u),photo:fotoOk(PERFIL[u]&&PERFIL[u].photo)},t);
 async function traerNombres(){const[m,p]=await Promise.all([leer('members'),leer('profiles').catch(e=>(console.error(e),[]))]);
-  PERFIL={};p.forEach(x=>PERFIL[x.id]=x);m.forEach(x=>NOMBRES[x.id]=(PERFIL[x.id]&&PERFIL[x.id].name)||x.name);return m}
+  PERFIL={};p.forEach(x=>PERFIL[x.id]=x);ACEPTADOS=m.filter(x=>x.status==='ok').map(x=>x.id);m.forEach(x=>NOMBRES[x.id]=(PERFIL[x.id]&&PERFIL[x.id].name)||x.name);return m}
 P.heart='M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54z';
 
 const css=document.createElement('style');css.textContent=`
@@ -825,7 +825,7 @@ function seguir(a){quitar.forEach(f=>f());quitar=[];U=null;PIDE=null;PENDIENTES=
     refrescar()},e=>console.error(e)));
 }
 function refrescar(){const v=parse().v;
-  if(v==='sala'||v==='leer'||v==='cuestionario'||v==='walkie'||(v==='game'&&(G||SOLO)))return;
+  if(v==='sala'||v==='mes'||v==='leer'||v==='cuestionario'||v==='walkie'||(v==='game'&&(G||SOLO)))return;
   if($('#modal').classList.contains('on'))return;
   const c=$('#cin');if(c&&c.value)return;
   render()}
@@ -952,12 +952,13 @@ async function subirArchivo(file,type,sinEtiqueta){const f=new FormData();f.appe
   return type==='video'?{url:ext(con('q_auto'),'mp4'),thumb:ext(con('so_0,c_fill,w_360,h_360'),'jpg'),orig:con('fl_attachment')}
     :{url:d.secure_url,thumb:ext(con('c_fill,w_360,h_360,q_auto'),'jpg'),orig:con('fl_attachment')}}
 document.addEventListener('change',async e=>{const t=e.target;if(t.id!=='cfr')return;
-  const files=[...t.files],folder=t.dataset.folder;t.value='';let ok=0,n=0;const mal=[];
+  const files=[...t.files],folder=t.dataset.folder,ev=t.dataset.ev;t.value='';let ok=0,n=0;const mal=[];
+  if(ev&&files.length){toast('Preparando la carpeta…',60000);try{await carpetaDe(ev)}catch(err){console.error(err);toast(motivo(err),6000);return}}
   for(const file of files){toast(`Subiendo ${++n} de ${files.length}… no cierres la app`,600000);
     const type=file.type.startsWith('video')?'video':'photo';
     try{if(file.size>(type==='video'?100:10)*1048576)throw new Error(type==='video'?'el video pasa de 100 MB':'la foto pasa de 10 MB');
       const o={folder,type,...await subirArchivo(file,type),likes:[]},r=await nuevo('media',o);tocarRec(x=>x.ms.push({...o,id:r.id,by:U.user,t:Date.now()}));ok++}catch(err){console.error(err);mal.push(motivo(err))}}
-  if(parse().v==='carpeta')await render();
+  if(['carpeta','event'].includes(parse().v))await render();
   toast(mal.length?`Subidos ${ok}. Fallaron ${mal.length}: ${mal[0]}`:`Listo ✅ ${ok} subido(s)`,mal.length?6000:2500)});
 
 let ALBUM=[],POS=0;
@@ -2008,7 +2009,7 @@ async function novedades(){const [ev,fo,pr,no,rs,bk,bb]=await Promise.all([leer(
   ev.forEach(x=>add(x,'📅',`${nom(x.by)} creó el evento «${x.title}»`,'event/'+x.id));
   fo.forEach(x=>add(x,'📸',`${nom(x.by)} creó la carpeta «${x.title}»`,'carpeta/'+x.id));
   pr.forEach(x=>add(x,'🙏',`${nom(x.by)} pidió oración`,'peticion/'+x.id));
-  no.forEach(x=>{if(esSerm(x))add(x,'🎙️',`${nom(x.by)} escribió el sermón «${x.title}»`,'sermon/'+x.id);else if(String(x.text||'').startsWith(RT))add(x,'🎯',`Nuevo reto semanal: «${x.title}»`,'reto');else if(String(x.text||'').startsWith(MKT))add(x,'🛍️',`${nom(x.by)} publicó «${x.title}» en MarketPejis`,'producto/'+x.id);else if(!esMarca(x))add(x,'📒',`${nom(x.by)} compartió la nota «${x.title}»`,'nota/'+x.id)});
+  no.forEach(x=>{if(esSerm(x))add(x,'🎙️',`${nom(x.by)} escribió el sermón «${x.title}»`,'sermon/'+x.id);else if(String(x.text||'').startsWith(RT))add(x,'🎯',`Nuevo reto semanal: «${x.title}»`,'reto');else if(String(x.text||'').startsWith(MKT))add(x,'🛍️',`${nom(x.by)} publicó «${x.title}» en MarketPejis`,'producto/'+x.id);else if(String(x.text||'').startsWith('§C§'))add(x,'🗓️',`${nom(x.by)} agregó al calendario «${x.title}»`,'calendario');else if(!esMarca(x))add(x,'📒',`${nom(x.by)} compartió la nota «${x.title}»`,'nota/'+x.id)});
   rs.forEach(x=>add(x,'🎊',`${nom(x.by)} completó su resumen del año`,'resumen/'+x.by));
   bk.forEach(x=>add(x,'📚',x.bib?`Nuevo libro en la Biblioteca: «${x.title}»`:`Nuevo libro del mes: «${x.title}»`,x.bib?'biblioteca/'+x.id:'libro'));
   const lim=Date.now()-14*864e5;return out.filter(x=>x.t>lim).sort((a,b)=>b.t-a.t).slice(0,40)}
@@ -2247,7 +2248,29 @@ A.delEvent=d=>{const e=byId(S.events,d.id);if(!e||!e.nube)return borrarEventoLoc
 const eventoBase=R.event;
 R.event=async id=>{const o=await eventoBase(id),e=byId(S.events,id);
   if(e&&e.nube){if(!activo()||(e.by!==U.user&&!soyAdmin()))o.right='';
-    o.body+=await rsvpHtml(e)+`<p class="note-t">👥 Evento de ${esc(nom(e.by))}, lo ve todo el grupo. Las fotos de esta galería quedan solo en tu celular; para compartirlas usá Recuerdos.</p>`}
+    o.body+=await rsvpHtml(e)+`<p class="note-t">👥 Evento de ${esc(nom(e.by))}, lo ve todo el grupo. Las fotos y videos que subas aquí los ven todos, y también quedan en Recuerdos.</p>`}
+  return o};
+/* ---- Fotos del evento compartidas en Recuerdos ---- */
+async function carpetaDe(id){const fid='ev_'+id,e=byId(S.events,id);if(!e)throw new Error('Ese evento ya no existe');
+  if(await uno('folders',fid))return;
+  const o={title:String(e.title).slice(0,80),place:String(e.place||'').slice(0,80),date:String(e.start||today()).slice(0,10),likes:[]},x={...o,by:U.user,t:Date.now()};
+  try{await F.setDoc(ref('folders',fid),x)}catch(err){if(await uno('folders',fid))return;throw err}   /* otro la creó al mismo tiempo */
+  tocarRec(r=>{if(!r.fs.some(f=>f.id===fid))r.fs.push({...x,id:fid})})}
+A.evSubir=d=>{const i=$('#cfr');if(!i)return;i.accept=d.t==='v'?'video/*':'image/*';i.click()};
+const eventoFotos=R.event;
+R.event=async id=>{const o=await eventoFotos(id),e=byId(S.events,id);
+  if(!(e&&e.nube&&activo()))return o;
+  const fid='ev_'+id;let ms=[],mal=false;
+  try{ms=nuevos((await datosRec()).ms.filter(x=>x.folder===fid))}catch(err){console.warn(err);mal=true}
+  const cuenta=(t,loc)=>ms.filter(x=>x.type===t).length+(loc||0);
+  o.body=o.body.replace(`<b>${e.nP||0}</b>Fotos`,`<b>${cuenta('photo',e.nP)}</b>Fotos`).replace(`<b>${e.nV||0}</b>Videos`,`<b>${cuenta('video',e.nV)}</b>Videos`)
+   .replace('data-act="pickPhotos"','data-act="evSubir" data-t="f"').replace('data-act="pickVideos"','data-act="evSubir" data-t="v"')
+   .replace('<div id="gal" class="gal"></div>',`<input type="file" id="cfr" data-folder="${esc(fid)}" data-ev="${esc(id)}" multiple hidden>
+   ${ms.length?`<div class="gal">${ms.map(m=>`<button data-go="foto/${esc(m.id)}"><img src="${esc(seguro(m.thumb))}" loading="lazy" decoding="async" alt="">${m.type==='video'?`<span class="pl">${ic('play')}</span>`:''}</button>`).join('')}</div><button class="btn ghost" data-go="carpeta/${esc(fid)}" style="margin-top:10px">📁 Ver en Recuerdos</button>`:empty('📷',mal?'No pude cargar las fotos. Revisá tu internet.':'Aún no hay fotos ni videos.<br>¡Subí los primeros!')}
+   <p class="note-t" id="galL" hidden>Subidas antes, guardadas solo en este celular:</p><div id="gal" class="gal"></div>`);
+  const luego=o.after;
+  o.after=async()=>{if(luego)await luego();const g=$('#gal');if(!g)return;
+    if(CUR.media.length)$('#galL').hidden=false;else{g.innerHTML='';g.style.display='none'}};
   return o};
 /* ---- Asistiré / No asistiré ---- */
 const rsvpLvl=id=>'rsvp-'+id;
@@ -2442,6 +2465,120 @@ A.tpBorrar=d=>ask('¿Eliminar esta pregunta?',()=>intentar(async()=>{await tpCam
 A.tpCompartir=()=>unaVez('tpc',async()=>{const v=[...S.trivia];
   await tpCambiar('preguntasg',l=>[...l,...v.filter(t=>!l.some(x=>x.id===t.id)).map(t=>({id:t.id,q:t.q,a:t.a,w:t.w}))]);
   for(const t of v)await dbDel('trivia',t.id);S.trivia=[];await render();toast('Compartidas ✅')});
+
+/* ================= Calendario ================= */
+const CAL='§C§';
+const TIPOS={cu:['🎂','Cumpleaños','#e8548a'],an:['💍','Aniversario','#c79a12'],ig:['⛪','Iglesia','#3b6fd6'],ev:['📅','Evento del grupo','#157f2c'],ot:['📌','Otro','#7a5bc7']};
+const cssK=document.createElement('style');cssK.textContent=`
+.kh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.kh b{font-size:18px;text-transform:capitalize}.kh button{width:40px;height:40px;border-radius:50%;background:var(--g4);color:var(--g1);font-size:22px;font-weight:700}
+.kg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}.kg i{font-style:normal;font-size:12px;color:var(--mu);font-weight:700}
+.kg button{height:44px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:15px;border:2px solid transparent}
+.kg button.hoy{background:var(--g4);font-weight:800}.kg button.sel{border-color:var(--g2)}.kg u{display:flex;gap:2px;height:6px}.kg s{width:6px;height:6px;border-radius:50%}
+.ki{display:flex;gap:10px;align-items:center;margin-bottom:8px;padding:11px 12px;border-left:5px solid}.ki .d{flex:none;width:34px;text-align:center;font-weight:800;font-size:18px}.ki .t{flex:1;min-width:0;text-align:left;overflow-wrap:anywhere}.ki small{display:block;color:var(--mu)}.ki .x{color:#b03a2e;flex:none}`;document.head.appendChild(cssK);
+let KM=null,KD=0;
+const iso=(a,m,d)=>`${a}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+function delMes(notas,a,m){const l=[],n=new Date(a,m+1,0).getDate();
+  const pone=(d,o)=>l.push({...o,d:Math.min(d,n)});
+  ACEPTADOS.forEach(u=>{const[,mo,d]=String(PERFIL[u]&&PERFIL[u].bday||'').split('-').map(Number);if(mo-1===m&&d)pone(d,{k:'cu',t:'Cumpleaños de '+nom(u),go:'pejis/'+u})});
+  notas.forEach(x=>{let o;try{o=JSON.parse(x.text.slice(CAL.length))}catch(e){return}
+    const[y,mo,d]=String(o.f||'').split('-').map(Number);if(!d||mo-1!==m||(o.anual?a<y:a!==y))return;
+    const k=TIPOS[o.tipo]?o.tipo:'ot',anos=a-y;
+    pone(d,{k,t:x.title,sub:[k==='an'&&anos>0?anos+(anos===1?' año':' años'):'',o.det||''].filter(Boolean).join(' · '),borrar:x.by===U.user||soyAdmin()?x.id:''})});
+  S.events.forEach(e=>{const ini=String(e.start||'').slice(0,10);if(!ini)return;const fin=String(e.end||'').slice(0,10)||ini;
+    for(let d=1;d<=n;d++){const h=iso(a,m,d);if(h>=ini&&h<=fin)pone(d,{k:'ev',t:e.title,sub:e.place||'',go:'event/'+e.id,ev:e.id})}});
+  return l.sort((x,y)=>x.d-y.d)}
+R.calendario=vista('Calendario',async()=>{await traerNombres();
+  const notas=(await leer('notes','shared','==',true)).filter(n=>String(n.text||'').startsWith(CAL));
+  const h=new Date();if(!KM)KM=[h.getFullYear(),h.getMonth()];
+  const[a,m]=KM,l=delMes(notas,a,m),n=new Date(a,m+1,0).getDate(),vacios=(new Date(a,m,1).getDay()+6)%7;
+  const hoy=h.getFullYear()===a&&h.getMonth()===m?h.getDate():0;
+  const dias=Array.from({length:n},(_,i)=>{const d=i+1,cs=[...new Set(l.filter(x=>x.d===d).map(x=>TIPOS[x.k][2]))].slice(0,4);
+    return `<button class="${d===hoy?'hoy':''} ${d===KD?'sel':''}" data-act="kDia" data-d="${d}">${d}<u>${cs.map(c=>`<s style="background:${c}"></s>`).join('')}</u></button>`}).join('');
+  const vistos=new Set(),lista=l.filter(x=>{if(KD)return x.d===KD;if(!x.ev)return true;if(vistos.has(x.ev))return false;vistos.add(x.ev);return true});
+  const fila=x=>{const[e,nombre,c]=TIPOS[x.k];return `<div class="card ki" style="border-color:${c}"><span class="d">${x.d}</span><${x.go?`button data-go="${esc(x.go)}"`:'span'} class="t">${e} ${esc(x.t)}<small>${esc([nombre,x.sub].filter(Boolean).join(' · '))}</small></${x.go?'button':'span'}>${x.borrar?`<button class="x" data-act="kBorrar" data-id="${esc(x.borrar)}">${ic('trash')}</button>`:''}</div>`};
+  return{title:'Calendario',right:`<button data-act="kNuevo">${ic('add')}</button>`,body:`<div class="pad">
+  <div class="card post"><div class="kh"><button data-act="kMes" data-p="-1">‹</button><b>${MESL[m]} ${a}</b><button data-act="kMes" data-p="1">›</button></div>
+  <div class="kg">${['L','M','M','J','V','S','D'].map(x=>`<i>${x}</i>`).join('')}${'<span></span>'.repeat(vacios)}${dias}</div></div>
+  <button class="btn" data-act="kNuevo" style="margin-bottom:14px">${ic('add')} Agregar fecha</button>
+  <div class="sec"><h3>${KD?`${KD} de ${MESL[m]}`:'Este mes'}</h3>${KD?'<a class="lnk" data-act="kDia" data-d="0">Ver todo el mes</a>':''}</div>
+  ${lista.length?lista.map(fila).join(''):empty('🗓️','No hay nada anotado.')}${botonMes(a,m)}</div>`}});
+A.calendario=()=>{KM=null;KD=0;go('calendario')};
+const kPinta=async()=>{const y=$('#view').scrollTop;await render();$('#view').scrollTop=y};
+A.kMes=d=>{const f=new Date(KM[0],KM[1]+ +d.p,1);KM=[f.getFullYear(),f.getMonth()];KD=0;kPinta()};
+A.kDia=d=>{KD=+d.d===KD?0:+d.d;kPinta()};
+A.kNuevo=()=>{if(!activo())return go('calendario');const f=KM&&KD?iso(KM[0],KM[1],KD):today();
+  formu('Agregar fecha','kGuardar',`<label>¿Qué es?<select name="tipo">${['ig','an','ot'].map(k=>`<option value="${k}">${TIPOS[k][0]} ${TIPOS[k][1]}</option>`).join('')}</select></label>
+  <label>Título<input name="title" required maxlength="80" placeholder="Ej. Aniversario de Ana y Beto"></label>
+  <label>Fecha<input type="date" name="f" required value="${f}"></label>
+  <label>Detalle (opcional)<input name="det" maxlength="80" placeholder="Hora o lugar"></label>
+  <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" name="anual" style="width:auto;margin:0"> Se repite cada año</label>
+  <p class="note-t">En los aniversarios poné la fecha de la boda; se repiten solos. Los cumpleaños salen de los perfiles.</p>`,'Guardar')};
+SUB.kGuardar=f=>unaVez('kal',async()=>{const d=Object.fromEntries(new FormData(f)),title=d.title.trim();if(!title)throw new Error('Falta el título');
+  await nuevo('notes',{title,text:CAL+JSON.stringify({f:d.f,tipo:d.tipo,anual:d.tipo==='an'||!!d.anual,det:d.det.trim()}),shared:true,likes:[]});
+  const[y,mo,dd]=d.f.split('-').map(Number);KM=[d.tipo==='an'||d.anual?Math.max(y,new Date().getFullYear()):y,mo-1];KD=dd;closeModal();await render();toast('Fecha guardada ✅')});
+A.kBorrar=d=>ask('¿Borrar esta fecha del calendario?',()=>intentar(async()=>{await F.deleteDoc(ref('notes',d.id));await render();toast('Borrada')}));
+const homeCal=R.home;
+R.home=async()=>{const o=await homeCal();if(o.top)o.top=o.top.replace('<button data-act="bell"',`<button data-act="calendario" aria-label="Calendario">${ic('cal')}</button><button data-act="bell"`);return o};
+
+/* ================= Resumen del mes ================= */
+const cssRM=document.createElement('style');cssRM.textContent=`
+.rm{display:flex;flex-direction:column;min-height:100%;padding:12px;gap:10px}
+.rm .bars{display:flex;gap:4px}.rm .bars i{flex:1;height:5px;border-radius:3px;background:#0002}.rm .bars i.v{background:var(--g2)}
+.rm .sl{flex:1;border-radius:22px;padding:22px 16px;color:#fff;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:10px;min-height:430px;overflow-wrap:anywhere}
+.rm .sl[hidden]{display:none}.rm .sl h2{margin:0;font-size:25px}.rm .sl .e{font-size:58px;line-height:1.1}
+.rm .li{background:#fff2;border-radius:14px;padding:10px 12px;text-align:left;font-weight:600}.rm .li small{display:block;font-weight:400;opacity:.85}
+.rm .fg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rm .fg img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px;display:block}
+.rm .nu{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rm .nu div{background:#fff2;border-radius:14px;padding:12px}.rm .nu b{display:block;font-size:30px}
+.rm .caras{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}.rm .caras span{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;font-weight:700}.rm .caras .av{margin:0}
+.rmb{display:block;width:100%;text-align:center;margin-top:12px;padding:16px;border-radius:18px;background:linear-gradient(135deg,#6a3fd0,#e8548a);color:#fff;font-weight:800;font-size:17px;box-shadow:0 4px 14px #0003}`;document.head.appendChild(cssRM);
+const PRIMERO='2026-12';
+const ymDe=(a,m)=>iso(a,m,1).slice(0,7);
+const nombreMes=ym=>MESL[+ym.slice(5)-1];
+/* sale solo el último día del mes; los anteriores quedan guardados */
+function listoMes(ym){if(ym<PRIMERO)return false;const h=new Date(),act=ymDe(h.getFullYear(),h.getMonth());
+  return ym<act||(ym===act&&new Date(h.getFullYear(),h.getMonth(),h.getDate()+1).getDate()===1)}
+function botonMes(a,m){const ym=ymDe(a,m),h=new Date(),previa=soyAdmin()&&ym===ymDe(h.getFullYear(),h.getMonth())&&!listoMes(ym);
+  return listoMes(ym)||previa?`<button class="rmb" data-go="mes/${ym}">✨ Resumen de ${nombreMes(ym)}${previa?'<br><small style="font-weight:400">Vista previa: solo vos la ves</small>':''}</button>`:''}
+R.mes=vista('Resumen del mes',async ym=>{
+  if(!/^\d{4}-\d{2}$/.test(ym||'')||!(listoMes(ym)||soyAdmin()))return{title:'Resumen del mes',body:`<div class="pad">${empty('⏳','Todavía no está listo. Sale el último día del mes.')}</div>`};
+  await traerNombres();
+  const[a,m]=[+ym.slice(0,4),+ym.slice(5)-1],ini=new Date(a,m,1).getTime(),fin=new Date(a,m+1,1).getTime(),del=x=>x.t>=ini&&x.t<fin;
+  const seguroLeer=c=>leer(c).catch(e=>{console.warn(e);return[]});
+  const[media,prayers,notas,recs,books,reading]=await Promise.all([seguroLeer('media'),seguroLeer('prayers'),leer('notes','shared','==',true).catch(()=>[]),seguroLeer('records'),seguroLeer('books'),seguroLeer('reading')]);
+  const fotos=media.filter(del),pet=prayers.filter(del),nn=notas.filter(del);
+  const cal=delMes(notas.filter(n=>String(n.text||'').startsWith(CAL)),a,m);
+  const nube=new Set(S.events.filter(e=>e.nube).map(e=>e.id)),vistos=new Set();
+  const evs=cal.filter(x=>x.ev&&nube.has(x.ev)&&!vistos.has(x.ev)&&vistos.add(x.ev)),fechas=cal.filter(x=>!x.ev);
+  const juego=l=>/^[123]$/.test(l)?'Trivia Bíblica · nivel '+l:l==='pj'?'Trivia Pejis':/^(m\d+|lt\d+)$/.test(l)?'Memoria':'';
+  const marcas=nuevos(recs.filter(r=>del(r)&&juego(String(r.level))));
+  const serm=nn.filter(esSerm),mkt=nn.filter(n=>String(n.text||'').startsWith(MKT)),apuntes=nn.filter(n=>!esMarca(n));
+  const libro=nuevos(books.filter(b=>!b.bib&&b.t<fin))[0],lectores=libro?reading.filter(r=>r.book===libro.id&&del(r)&&r.read>0):[];
+  const li=(t,sub)=>`<div class="li">${t}${sub?`<small>${sub}</small>`:''}</div>`,mas=(l,n)=>l.length>n?`<small>y ${l.length-n} más</small>`:'';
+  const hojas=[],hoja=(c1,c2,html)=>hojas.push(`<div class="sl" style="background:linear-gradient(160deg,${c1},${c2})" ${hojas.length?'hidden':''}>${html}</div>`);
+  const nf=fotos.filter(x=>x.type!=='video').length,nv=fotos.length-nf;
+  hoja('#157f2c','#0b4a19',`<div class="e">✨</div><h2>Nuestro ${nombreMes(ym)} ${a}</h2><div class="nu"><div><b>${nf}</b>fotos</div><div><b>${nv}</b>videos</div><div><b>${evs.length}</b>eventos</div><div><b>${pet.length}</b>peticiones</div></div>`);
+  const top=fotos.slice().sort((x,y)=>(y.likes||[]).length-(x.likes||[]).length||y.t-x.t).slice(0,6);
+  if(top.length)hoja('#6a3fd0','#2f1a6b',`<h2>📸 Momentos del mes</h2><div class="fg">${top.map(x=>`<img src="${esc(seguro(x.thumb))}" alt="">`).join('')}</div>`);
+  if(evs.length)hoja('#e8772e','#9a3b0c',`<h2>📅 Lo que hicimos</h2>${evs.slice(0,6).map(x=>li(esc(x.t),`${x.d} de ${nombreMes(ym)}${x.sub?' · '+esc(x.sub):''}`)).join('')}${mas(evs,6)}`);
+  if(fechas.length)hoja('#e8548a','#8c1f52',`<h2>🎉 Fechas especiales</h2>${fechas.slice(0,7).map(x=>li(`${TIPOS[x.k][0]} ${esc(x.t)}`,`${x.d} de ${nombreMes(ym)}`)).join('')}${mas(fechas,7)}`);
+  if(pet.length){const si=pet.filter(p=>p.answered).length;hoja('#3b6fd6','#142f73',`<div class="e">🙏</div><h2>Oramos juntos</h2>${li(`${pet.length} ${pet.length===1?'petición compartida':'peticiones compartidas'}`)}${si?li(`✅ ${si} ${si===1?'respondida':'respondidas'}, ¡gloria a Dios!`):''}`)}
+  if(marcas.length)hoja('#0f8f8a','#064a47',`<h2>🏅 Récords del mes</h2>${marcas.slice(0,6).map(r=>li(esc(nom(r.by)),juego(String(r.level)))).join('')}${mas(marcas,6)}`);
+  if(lectores.length)hoja('#8a5a2b','#4a2d10',`<h2>📚 ${esc(libro.title)}</h2>${lectores.slice(0,7).map(r=>li(esc(nom(r.by)),`leyó el ${Math.min(100,Math.round(r.read/(libro.pages||r.read)*100))}%`)).join('')}${mas(lectores,7)}`);
+  const otros=[...serm.map(x=>['🎙️',x]),...apuntes.map(x=>['📒',x]),...mkt.map(x=>['🛍️',x])];
+  if(otros.length)hoja('#55606e','#222a35',`<h2>📝 También compartimos</h2>${otros.slice(0,7).map(([e,x])=>li(`${e} ${esc(x.title)}`,esc(nom(x.by)))).join('')}${mas(otros,7)}`);
+  const gente=[...new Set([...fotos,...pet,...nn,...marcas,...lectores].map(x=>x.by))].filter(u=>ACEPTADOS.includes(u));
+  hoja('#157f2c','#c79a12',`<div class="e">💚</div><h2>¡Gracias, Pejis!</h2>${gente.length?`<div class="caras">${gente.map(u=>`<span>${cara(u,52)}${esc(nom(u))}</span>`).join('')}</div>`:''}<p>Que Dios bendiga el mes que viene.</p>`);
+  return{title:'Resumen del mes',body:`<div class="rm" id="rm"><div class="bars">${hojas.map((_,i)=>`<i class="${i?'':'v'}"></i>`).join('')}</div>${hojas.join('')}<p class="note-t" style="text-align:center">Tocá a la derecha para avanzar y a la izquierda para volver.</p></div>`,
+  after:()=>{const c=$('#rm');if(!c)return;const sl=[...c.querySelectorAll('.sl')],ba=[...c.querySelectorAll('.bars i')];let i=0,t;
+    const ver=n=>{i=Math.max(0,Math.min(sl.length-1,n));sl.forEach((x,k)=>x.hidden=k!==i);ba.forEach((x,k)=>x.classList.toggle('v',k<=i));
+      clearTimeout(t);if(i<sl.length-1)t=setTimeout(()=>{if(c.isConnected)ver(i+1)},6000)};
+    sl.forEach(x=>x.onclick=e=>ver(i+(e.clientX<innerWidth/3?-1:1)));ver(0)}}});
+const homeMes=R.home;
+R.home=async()=>{const o=await homeMes();if(!activo())return o;
+  const h=new Date(),act=ymDe(h.getFullYear(),h.getMonth()),f=new Date(h.getFullYear(),h.getMonth()-1,1),prev=ymDe(f.getFullYear(),f.getMonth());
+  const ym=listoMes(act)?act:h.getDate()<=7&&listoMes(prev)?prev:'';
+  if(ym)o.body=o.body.replace('<div id="filas"></div>',x=>x+`<button class="rmb" data-go="mes/${ym}">✨ Ya está el resumen de ${nombreMes(ym)}</button>`);
+  return o};
 
 (async()=>{try{
   const[a,b,c]=await Promise.all(['app','auth','firestore'].map(n=>import(SDK+'firebase-'+n+'.js')));
