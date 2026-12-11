@@ -1869,6 +1869,38 @@ A.rsEmpezar=d=>{const bor=cargarBorrador();RS={i:0,ans:Array.from({length:10},()
 let resumenPropio=null;
 const _resBase=R.resumen;
 R.resumen=async id=>{if(activo()&&!id){try{const m=(await resumenes()).find(x=>x.by===U.user);resumenPropio=m?m.a:null}catch(e){}}return _resBase(id)};
+/* ---- música de fondo del resumen: melodía propia, hecha en el mismo celular ---- */
+let MRS=null,mudoRS=false;
+try{mudoRS=localStorage.getItem('pejisRsMudo')==='1'}catch(e){}
+/* Do - Sol - La menor - Fa: nota grave, acorde suave y cajita de música */
+const ACORDES=[[48,60,64,67],[43,59,62,67],[45,60,64,69],[41,60,65,69]];
+function notaRS(m,midi,t,dur,vol,tipo,ataque){const o=m.ctx.createOscillator(),g=m.ctx.createGain();
+  o.type=tipo;o.frequency.value=440*Math.pow(2,(midi-69)/12);
+  g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(vol,t+ataque);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g);g.connect(m.sale);o.start(t);o.stop(t+dur+.05)}
+function compasRS(m){const a=ACORDES[m.n%4],t=m.sig;
+  notaRS(m,a[0],t,3.4,.13,'sine',.3);a.slice(1).forEach(n=>notaRS(m,n,t,3.6,.045,'sine',.9));
+  (Math.floor(m.n/4)%2?[3,2,1,2,3,1,2,3]:[1,2,3,2,1,2,3,2]).forEach((k,i)=>notaRS(m,a[k]+12,t+i*.4,1.1,i%4?.05:.075,'triangle',.01));
+  m.n++;m.sig+=3.2}
+function sonarRS(){if(MRS||mudoRS)return;const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+  const ctx=new C(),sale=ctx.createGain();sale.gain.value=.8;sale.connect(ctx.destination);
+  const m=MRS={ctx,sale,n:0,sig:ctx.currentTime+.1};
+  const paso=()=>{while(m.sig<ctx.currentTime+1)compasRS(m)};paso();m.reloj=setInterval(paso,300);
+  ctx.resume().catch(()=>{})}
+function pararRS(){if(!MRS)return;clearInterval(MRS.reloj);MRS.ctx.close().catch(()=>{});MRS=null}
+const textoRS=()=>mudoRS?'🔇':'🔊';
+A.rsMusica=(d,b)=>{mudoRS=!mudoRS;try{localStorage.setItem('pejisRsMudo',mudoRS?'1':'')}catch(e){}b.textContent=textoRS();if(mudoRS)pararRS();else sonarRS()};
+/* si el celular no la deja arrancar sola, arranca al primer toque */
+['pointerup','touchend'].forEach(ev=>document.addEventListener(ev,()=>{if(MRS&&MRS.ctx.state==='suspended')MRS.ctx.resume().catch(()=>{})},{passive:true}));
+addEventListener('hashchange',pararRS);
+document.addEventListener('visibilitychange',()=>{if(!MRS)return;(document.hidden?MRS.ctx.suspend():MRS.ctx.resume()).catch(()=>{})});
+const _resMus=R.resumen;
+R.resumen=async id=>{const o=await _resMus(id);
+  if(o&&id&&id!=='q'&&o.body.includes('class="rv"')){const antes=o.after;
+    o.after=()=>{if(antes)antes();if(parse().v==='resumen')sonarRS()};
+    o.body+=`<button data-act="rsMusica" aria-label="Música" style="position:fixed;right:12px;top:calc(env(safe-area-inset-top,0px) + 72px);z-index:20;width:44px;height:44px;border-radius:50%;background:#0007;color:#fff;font-size:20px">${textoRS()}</button>`}
+  return o};
+
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.rsfoto&&t.files[0]){RS.file=t.files[0];const im=$('#rsp');im.src=URL.createObjectURL(t.files[0]);im.hidden=false}});
 const tomaTexto=()=>{const t=$('#rsx');if(t)RS.ans[RS.i].x=t.value.trim()};
 A.rsAtras=()=>{tomaTexto();RS.file=null;RS.i=Math.max(0,RS.i-1);guardaBorrador();render()};
