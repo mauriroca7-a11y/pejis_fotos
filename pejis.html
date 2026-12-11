@@ -2468,7 +2468,8 @@ A.tpCompartir=()=>unaVez('tpc',async()=>{const v=[...S.trivia];
 
 /* ================= Calendario ================= */
 const CAL='§C§';
-const TIPOS={cu:['🎂','Cumpleaños','#e8548a'],an:['💍','Aniversario','#c79a12'],ig:['⛪','Iglesia','#3b6fd6'],ev:['📅','Evento del grupo','#157f2c'],ot:['📌','Otro','#7a5bc7']};
+const TIPOS={cu:['🎂','Cumpleaños','#e8548a'],an:['💍','Aniversario','#c79a12'],ig:['⛪','Iglesia','#3b6fd6'],ev:['📅','Evento del grupo','#157f2c'],ot:['📌','Otro','#7a5bc7'],re:['📸','Recuerdo','#e8772e']};
+let CARP=[];   /* carpetas de Recuerdos, cada una en su fecha */
 const cssK=document.createElement('style');cssK.textContent=`
 .kh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.kh b{font-size:18px;text-transform:capitalize}.kh button{width:40px;height:40px;border-radius:50%;background:var(--g4);color:var(--g1);font-size:22px;font-weight:700}
 .kg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}.kg i{font-style:normal;font-size:12px;color:var(--mu);font-weight:700}
@@ -2486,9 +2487,13 @@ function delMes(notas,a,m){const l=[],n=new Date(a,m+1,0).getDate();
     pone(d,{k,t:x.title,sub:[k==='an'&&anos>0?anos+(anos===1?' año':' años'):'',o.det||''].filter(Boolean).join(' · '),borrar:x.by===U.user||soyAdmin()?x.id:''})});
   S.events.forEach(e=>{const ini=String(e.start||'').slice(0,10);if(!ini)return;const fin=String(e.end||'').slice(0,10)||ini;
     for(let d=1;d<=n;d++){const h=iso(a,m,d);if(h>=ini&&h<=fin)pone(d,{k:'ev',t:e.title,sub:e.place||'',go:'event/'+e.id,ev:e.id})}});
+  CARP.forEach(f=>{const[y,mo,d]=String(f.date||'').split('-').map(Number);if(!d||y!==a||mo-1!==m)return;
+    if(String(f.id).startsWith('ev_')&&S.events.some(e=>'ev_'+e.id===f.id))return;   /* ya sale como evento */
+    pone(d,{k:'re',t:f.title,sub:f.place||'',go:'carpeta/'+f.id})});
   return l.sort((x,y)=>x.d-y.d)}
 R.calendario=vista('Calendario',async()=>{await traerNombres();
   const notas=(await leer('notes','shared','==',true)).filter(n=>String(n.text||'').startsWith(CAL));
+  try{CARP=(await datosRec()).fs}catch(e){console.warn(e)}
   const h=new Date();if(!KM)KM=[h.getFullYear(),h.getMonth()];
   const[a,m]=KM,l=delMes(notas,a,m),n=new Date(a,m+1,0).getDate(),vacios=(new Date(a,m,1).getDay()+6)%7;
   const hoy=h.getFullYear()===a&&h.getMonth()===m?h.getDate():0;
@@ -2544,11 +2549,14 @@ R.mes=vista('Resumen del mes',async ym=>{
   await traerNombres();
   const[a,m]=[+ym.slice(0,4),+ym.slice(5)-1],ini=new Date(a,m,1).getTime(),fin=new Date(a,m+1,1).getTime(),del=x=>x.t>=ini&&x.t<fin;
   const seguroLeer=c=>leer(c).catch(e=>{console.warn(e);return[]});
-  const[media,prayers,notas,recs,books,reading]=await Promise.all([seguroLeer('media'),seguroLeer('prayers'),leer('notes','shared','==',true).catch(()=>[]),seguroLeer('records'),seguroLeer('books'),seguroLeer('reading')]);
-  const fotos=media.filter(del),pet=prayers.filter(del),nn=notas.filter(del);
+  const[media,prayers,notas,recs,books,reading,carps]=await Promise.all([seguroLeer('media'),seguroLeer('prayers'),leer('notes','shared','==',true).catch(()=>[]),seguroLeer('records'),seguroLeer('books'),seguroLeer('reading'),seguroLeer('folders')]);
+  CARP=carps;
+  /* una foto cuenta en el mes de su recuerdo, no en el que se subió */
+  const cuando_=x=>{const f=carps.find(c=>c.id===x.folder),d=f&&String(f.date||'').slice(0,7);return d?d===ym:del(x)};
+  const fotos=media.filter(cuando_),pet=prayers.filter(del),nn=notas.filter(del);
   const cal=delMes(notas.filter(n=>String(n.text||'').startsWith(CAL)),a,m);
   const nube=new Set(S.events.filter(e=>e.nube).map(e=>e.id)),vistos=new Set();
-  const evs=cal.filter(x=>x.ev&&nube.has(x.ev)&&!vistos.has(x.ev)&&vistos.add(x.ev)),fechas=cal.filter(x=>!x.ev);
+  const evs=cal.filter(x=>x.k==='re'||(x.ev&&nube.has(x.ev)&&!vistos.has(x.ev)&&vistos.add(x.ev))),fechas=cal.filter(x=>!x.ev&&x.k!=='re');
   const juego=l=>/^[123]$/.test(l)?'Trivia Bíblica · nivel '+l:l==='pj'?'Trivia Pejis':/^(m\d+|lt\d+)$/.test(l)?'Memoria':'';
   const marcas=nuevos(recs.filter(r=>del(r)&&juego(String(r.level))));
   const serm=nn.filter(esSerm),mkt=nn.filter(n=>String(n.text||'').startsWith(MKT)),apuntes=nn.filter(n=>!esMarca(n));
