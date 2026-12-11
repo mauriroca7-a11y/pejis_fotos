@@ -1538,7 +1538,7 @@ function enlaceMusica(t){const u=(String(t||'').match(/https?:\/\/\S+/)||[])[0];
   try{const x=new URL(u),h=x.hostname.replace(/^(www|m|music)\./,'');if(['youtube.com','youtu.be','open.spotify.com','spotify.link'].includes(h)){x.protocol='https:';return x.href}}catch(e){}return ''}
 const gustos=p=>`${p.song||p.songUrl?discoHtml(p):''}${p.movie||p.moviePic||p.movieUrl?`<div class="com"><b>🎬 Película ${PERIODO[p.movieP]||'del mes'}</b>${fotoOk(p.moviePic)?`<div style="margin:8px 0"><img src="${fotoOk(p.moviePic)}" alt="" style="width:110px;border-radius:10px;box-shadow:0 4px 12px #0004"></div>`:''}<div>${esc(p.movie)}</div>${/^https?:\/\//.test(p.movieUrl||'')?`<div class="acc" style="justify-content:center"><a class="si" href="${esc(p.movieUrl)}" target="_blank" rel="noopener">▶ Ver película</a></div>`:''}</div>`:''}`;
 const spotiImg=u=>/^https:\/\/(i\.scdn\.co|[a-z0-9-]+\.spotifycdn\.com)\//.test(u||'')?u:'';
-function discoHtml(p){const link=enlaceMusica(p.songUrl),yt=ytId(p.songUrl),pre=audioOk(p.songPre),
+function discoHtml(p){const link=enlaceMusica(p.songUrl),yt=ytId(p.songUrl),pre=yt?'':audioOk(p.songPre),
     img=seguro(p.songImg)||(yt?`https://i.ytimg.com/vi/${yt}/hqdefault.jpg`:''),spoti=/spotify/.test(link),
     partes=String(p.song||'').split(' - '),artista=partes.length>1?partes.pop():'',titulo=partes.join(' - ');
   if(!img&&spoti)setTimeout(vestirDiscos,30);
@@ -1581,10 +1581,12 @@ window.addEventListener('hashchange',ytParar);
 const camposGustos=p=>{MPORT=fotoOk(p.moviePic);return `<label>🔎 Buscar canción (pone portada y sonido)<input id="pq" maxlength="80" placeholder="Ej: Santiago Benavides"></label><button type="button" class="btn ghost sm" data-act="pBusca">Buscar</button><div class="mres" id="pres"></div>
   <input type="hidden" name="songImg" value="${esc(p.songImg)}"><input type="hidden" name="songPre" value="${esc(p.songPre)}"><input type="hidden" name="songLink" value="${esc(p.songLink)}"><input type="hidden" name="songDe" value="${esc(p.songImg?p.song:'')}">
   <label>🎵 Canción favorita (nombre y enlace de YouTube o Spotify)<textarea name="song" maxlength="400" style="min-height:64px" placeholder="Ej: Gracia sublime https://youtu.be/...">${esc([p.song,p.songUrl].filter(Boolean).join(' '))}</textarea></label><label>Canción…${selPer('songP',p.songP)}</label>
-  <label>▶ Empezar el fragmento en el segundo (opcional)<input type="number" name="songT" min="0" max="3600" inputmode="numeric" placeholder="Ej: 45 (donde empieza el coro)" value="${esc(p.songT||'')}"></label>
+  <label id="segl" style="${ytId(p.songUrl)?'':'display:none'}">▶ Empezar el fragmento en el segundo (opcional)<input type="number" name="songT" min="0" max="3600" inputmode="numeric" placeholder="Ej: 45 (donde empieza el coro)" value="${esc(p.songT||'')}"></label>
   <label>🎬 Película favorita (nombre y enlace para verla)<textarea name="movie" maxlength="400" style="min-height:64px" placeholder="Ej: Cadena de favores https://youtube.com/...">${esc([p.movie,p.movieUrl].filter(Boolean).join(' '))}</textarea></label>
   <div class="pp"><div id="mpv">${MPORT?`<img src="${MPORT}" alt="" style="width:56px;height:84px;object-fit:cover;border-radius:8px">`:'<span style="font-size:34px">🎬</span>'}</div><label class="btn ghost sm" style="cursor:pointer">🖼️ Agregar portada<input type="file" accept="image/*" hidden data-mpick="1"></label></div>
   <label>Película…${selPer('movieP',p.movieP)}</label>`};
+/* el segundo de inicio solo sirve con YouTube */
+document.addEventListener('input',e=>{const t=e.target;if(!t||t.name!=='song')return;const l=$('#segl');if(l)l.style.display=ytId(t.value)?'':'none'});
 document.addEventListener('change',async e=>{const t=e.target;if(!t.dataset||!t.dataset.mpick||!t.files[0])return;
   try{MPORT=await b2d(await imgBlob(t.files[0],360,.8));$('#mpv').innerHTML=`<img src="${MPORT}" alt="" style="width:56px;height:84px;object-fit:cover;border-radius:8px">`}catch(_){toast('No pude leer esa imagen')}});
 
