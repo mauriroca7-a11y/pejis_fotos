@@ -2734,6 +2734,26 @@ R.reto=async()=>{const o=await retoDv();try{if(!activo()||!o||!o.body)return o;c
     ${grupo.length?`<div style="margin-top:10px">${grupo.map(u=>`<div class="rtp">${cara(u,32)}<div><b>${esc(nom(u))}</b></div><span class="c">${cum[u]}/${idx+1}</span></div>`).join('')}</div>`:''}</div>`;
   const marca='<div class="card post"><b>👥 Cómo va el grupo</b>';if(o.body.includes(marca))o.body=o.body.replace(marca,card+marca)}catch(e){console.warn(e)}return o};
 
+/* ================= Visto por ================= */
+const VK={nota:'notes',sermon:'notes',producto:'notes',peticion:'prayers',carpeta:'folders',foto:'media',event:'events'};
+const viLvl=(k,id)=>'vi-'+k+'-'+String(id).replace(/[^\w-]/g,'_');
+const vistosDe=async(k,id)=>{const lv=viLvl(k,id);return(await leer('records','level','==',lv)).filter(x=>x.level===lv&&x.by)};
+Object.keys(VK).forEach(k=>{const orig=R[k];if(typeof orig!=='function')return;
+  R[k]=async id=>{const o=await orig(id);
+    try{if(!activo()||!o||typeof o.body!=='string')return o;
+      const doc=await uno(VK[k],id).catch(()=>null);if(!doc||(VK[k]==='notes'&&!doc.shared))return o;
+      const lv=viLvl(k,id);let l=await vistosDe(k,id).catch(()=>[]);
+      if(doc.by!==U.user&&!l.some(x=>x.by===U.user)){const t=Date.now();
+        try{await F.setDoc(ref('records',lv+'_'+U.user),{by:U.user,level:lv,score:0,ms:0,tot:0,t,vi:1});l.push({by:U.user,t})}catch(e){console.warn(e)}}
+      l=l.filter(x=>x.by!==doc.by);
+      o.body+=`<div class="pad" style="padding-top:0"><button class="card post" data-act="verVistas" data-k="${k}" data-id="${esc(id)}" style="width:100%;text-align:left;display:flex;align-items:center;gap:10px"><span style="font-size:20px">👁</span><b>${l.length?`Visto por ${l.length}`:'Todavía nadie lo vio'}</b></button></div>`}
+    catch(e){console.warn(e)}return o}});
+A.verVistas=d=>intentar(async()=>{await traerNombres();const l=(await vistosDe(d.k,d.id)).sort((a,b)=>(b.t||0)-(a.t||0)),doc=await uno(VK[d.k],d.id).catch(()=>null),
+  ya=new Set(l.map(x=>x.by)),faltan=Object.keys(NOMBRES).filter(u=>!ya.has(u)&&(!doc||u!==doc.by));
+  const hora=t=>{const x=new Date(t||0);return `${x.getDate()} ${MES[x.getMonth()]}. · ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`};
+  sheet('👁 Quién lo vio',`${l.length?l.filter(x=>!doc||x.by!==doc.by).map(x=>`<div class="rtp">${cara(x.by,38)}<div><b>${esc(nom(x.by))}</b><div style="color:var(--mu);font-size:13px">${hora(x.t)}</div></div></div>`).join(''):`<p style="color:var(--mu)">Todavía nadie lo abrió.</p>`}
+  ${faltan.length?`<div style="color:var(--mu);font-size:13px;margin-top:12px">Aún no lo vieron: ${faltan.map(u=>esc(nom(u))).join(', ')}</div>`:''}`)});
+
 (async()=>{try{
   const[a,b,c]=await Promise.all(['app','auth','firestore'].map(n=>import(SDK+'firebase-'+n+'.js')));
   F={...a,...b,...c};const app=F.initializeApp(CFG);auth=F.getAuth(app);fdb=F.getFirestore(app);
