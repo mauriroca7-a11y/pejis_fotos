@@ -2735,17 +2735,29 @@ R.reto=async()=>{const o=await retoDv();try{if(!activo()||!o||!o.body)return o;c
   const marca='<div class="card post"><b>👥 Cómo va el grupo</b>';if(o.body.includes(marca))o.body=o.body.replace(marca,card+marca)}catch(e){console.warn(e)}return o};
 
 /* ================= Visto por + reacciones personalizadas ================= */
+const cssRX=document.createElement('style');cssRX.textContent=`.rxb{margin-top:12px;padding:9px 18px;border-radius:22px;background:#ffffff30;color:#fff;font-weight:700;font-size:15px;border:1.5px solid #fff7;align-self:center}`;document.head.appendChild(cssRX);
 const VK={nota:{c:'notes',n:1},sermon:{c:'notes',n:1},producto:{c:'notes',n:1},peticion:{c:'prayers'},carpeta:{c:'folders'},foto:{c:'media'},event:{c:'events'},
   libro:{c:'books'},vertop:{au:id=>String(id).split('~')[0]},resumen:{au:id=>id,flota:1},mes:{au:()=>null,flota:1}};
 const RX='§X§',RX0={t:'Me encanta',e:'❤️',i:''};
+let MIRX=null;try{const g=JSON.parse(localStorage.getItem('pejisRx')||'null');if(g&&g.u===U_()&&g.d)MIRX={id:g.id,d:{...RX0,...g.d},u:g.u}}catch(e){}
+function U_(){return U&&U.user}
+const VC={},AU={};
 const viLvl=(k,id)=>'vi-'+k+'-'+String(id).replace(/[^\w-]/g,'_');
 const vistosDe=async(k,id)=>{const lv=viLvl(k,id);return(await leer('records','level','==',lv)).filter(x=>x.level===lv&&x.by)};
 async function autorDe(k,id){const v=VK[k];if(v.au)return v.au(id);const d=await uno(v.c,id).catch(()=>null);if(!d)return undefined;if(v.n&&!d.shared)return undefined;return d.by}
-const rxDe=r=>({t:r.rt||'',e:r.re||'',i:r.ri||''});
+const slotRx=(r,s)=>{if(!r)return null;if(s&&s!=='v'){const q=r.q&&r.q[s];return q&&(q.t||q.e||q.i)?q:null}return +r.h===1?{t:r.rt||'',e:r.re||'',i:r.ri||''}:null};
 const rxHtml=(x,sz=26)=>{const im=seguro(x.i);return `${im?`<img src="${esc(im)}" alt="" style="height:${sz}px;width:${sz}px;object-fit:contain;vertical-align:middle">`:esc(x.e||(x.t?'':'❤️'))}${x.t?` <span>${esc(x.t)}</span>`:''}`};
-const rxCorto=l=>{const r=l.filter(x=>+x.h===1);if(!r.length)return'';const em=[...new Set(r.map(x=>x.ri?'🖼️':(x.re||'❤️')))].slice(0,3).join('');return `${em} ${r.length}`};
-async function miRx(){const n=(await leer('notes','by','==',U.user)).find(x=>x.by===U.user&&String(x.text||'').startsWith(RX));let d=RX0;try{if(n)d={...RX0,...JSON.parse(n.text.slice(RX.length))}}catch(e){}return{id:n&&n.id,d}}
-async function guardarRx(r){const text=RX+JSON.stringify(r.d);if(r.id)await F.updateDoc(ref('notes',r.id),{text});else{const x=await nuevo('notes',{title:'Mi reacción',text,shared:false,likes:[]});r.id=x.id}}
+const rxCorto=(l,s)=>{const r=l.map(x=>slotRx(x,s)).filter(Boolean);if(!r.length)return'';return `${[...new Set(r.map(x=>x.i?'🖼️':(x.e||'❤️')))].slice(0,3).join('')} ${r.length}`};
+async function miRx(){if(MIRX&&MIRX.u===U.user)return MIRX;const n=(await leer('notes','by','==',U.user)).find(x=>x.by===U.user&&String(x.text||'').startsWith(RX));let d=RX0;try{if(n)d={...RX0,...JSON.parse(n.text.slice(RX.length))}}catch(e){}MIRX={id:n&&n.id,d,u:U.user};return MIRX}
+async function guardarRx(r){const text=RX+JSON.stringify(r.d);if(r.id)await F.updateDoc(ref('notes',r.id),{text});else{const x=await nuevo('notes',{title:'Mi reacción',text,shared:false,likes:[]});r.id=x.id}
+  r.u=U.user;MIRX=r;try{localStorage.setItem('pejisRx',JSON.stringify({u:U.user,id:r.id,d:r.d}))}catch(e){}}
+function btnHtml(ty,k,id,s,l,au){const vi=l.filter(x=>x.by!==au).length,co=rxCorto(l,s),at=`data-act="verVistas" data-ty="${ty}" data-k="${k}" data-id="${esc(id)}" data-s="${esc(s)}"`;
+  if(ty==='pill')return `<button ${at} style="position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 96px);z-index:20;padding:10px 14px;border-radius:24px;background:#000a;color:#fff;font-weight:700;font-size:14px">👁 ${vi}${s==='v'||!co?'':' · '+co}</button>`;
+  if(ty==='slide')return `<button class="rxb" ${at}>${co||(s?'😊 Reaccionar':'❤️ Reaccionar al resumen')}</button>`;
+  return `<div class="pad" style="padding-top:0" data-bx="1"><button class="card post" ${at} style="width:100%;text-align:left;display:flex;align-items:center;gap:10px"><span style="font-size:20px">👁</span><b>${vi?`Visto por ${vi}`:'Todavía nadie lo vio'}${co?' · '+co:''}</b></button></div>`}
+function actualizaBotones(k,id){const l=VC[k+'|'+id]||[],au=AU[k+'|'+id];document.querySelectorAll('[data-act=verVistas]').forEach(el=>{if(el.dataset.k!==k||el.dataset.id!==String(id))return;
+  const ty=el.dataset.ty,h=btnHtml(ty,k,id,el.dataset.s||'',l,au),t=document.createElement('div');t.innerHTML=h;const n=t.firstElementChild;
+  if(ty==='card'){const box=el.closest('[data-bx]');if(box)box.replaceWith(n)}else el.replaceWith(n)})}
 Object.keys(VK).forEach(k=>{const orig=R[k];if(typeof orig!=='function')return;const v=VK[k];
   R[k]=async id=>{const o=await orig(id);
     try{if(!activo()||!o||typeof o.body!=='string'||!id||id==='q')return o;
@@ -2753,32 +2765,46 @@ Object.keys(VK).forEach(k=>{const orig=R[k];if(typeof orig!=='function')return;c
       const au=await autorDe(k,id);if(au===undefined)return o;
       const lv=viLvl(k,id);let l=await vistosDe(k,id).catch(()=>[]);
       if(au!==U.user&&!l.some(x=>x.by===U.user)){const t=Date.now();
-        try{await F.setDoc(ref('records',lv+'_'+U.user),{by:U.user,level:lv,score:0,ms:0,tot:0,t,vi:1});l.push({by:U.user,t})}catch(e){console.warn(e)}}
-      const vi=l.filter(x=>x.by!==au).length,co=rxCorto(l);
-      o.body+=v.flota?`<button data-act="verVistas" data-k="${k}" data-id="${esc(id)}" style="position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 96px);z-index:20;padding:10px 14px;border-radius:24px;background:#000a;color:#fff;font-weight:700;font-size:14px">👁 ${vi}${co?' · '+co:''}</button>`
-        :`<div class="pad" style="padding-top:0"><button class="card post" data-act="verVistas" data-k="${k}" data-id="${esc(id)}" style="width:100%;text-align:left;display:flex;align-items:center;gap:10px"><span style="font-size:20px">👁</span><b>${vi?`Visto por ${vi}`:'Todavía nadie lo vio'}${co?' · '+co:''}</b></button></div>`}
+        try{await F.setDoc(ref('records',lv+'_'+U.user),{by:U.user,level:lv,score:0,ms:0,tot:0,t,vi:1});l.push({by:U.user,t,vi:1})}catch(e){console.warn(e)}}
+      VC[k+'|'+id]=l;AU[k+'|'+id]=au;miRx().catch(()=>{});
+      if(k==='resumen'){let b=o.body;
+        for(let q=0;q<10;q++)b=b.replace(`<div class="num">${q+1} / 10</div>`,btnHtml('slide',k,id,'q'+q,l,au)+`<div class="num">${q+1} / 10</div>`);
+        b=b.replace('<div class="num">Fin</div>',btnHtml('slide',k,id,'',l,au)+'<div class="num">Fin</div>');
+        o.body=b+btnHtml('pill',k,id,'v',l,au)}
+      else o.body+=btnHtml(v.flota?'pill':'card',k,id,'',l,au)}
     catch(e){console.warn(e)}return o}});
-A.verVistas=d=>intentar(async()=>{await traerNombres();const au=await autorDe(d.k,d.id),[l0,pl]=await Promise.all([vistosDe(d.k,d.id),miRx()]),l=l0.sort((a,b)=>(b.t||0)-(a.t||0)),
-  ver=l.filter(x=>x.by!==au),ya=new Set(l.map(x=>x.by)),faltan=Object.keys(NOMBRES).filter(u=>ACEPTADOS.includes(u)&&!ya.has(u)&&u!==au),mio=l.find(x=>x.by===U.user),yaReac=mio&&+mio.h===1;
+function pintaVistas(d){const s=d.s||'',key=d.k+'|'+d.id,box=$('#vvb');if(!box||box.dataset.key!==key+'|'+s)return;
+  const l=(VC[key]||[]).slice().sort((a,b)=>(b.t||0)-(a.t||0)),au=AU[key],pl=(MIRX&&MIRX.d)||RX0,slot=s&&s!=='v',mio=l.find(x=>x.by===U.user),yaReac=!!slotRx(mio,s);
+  const ver=slot?l.filter(x=>slotRx(x,s)):l.filter(x=>x.by!==au),ya=new Set(l.map(x=>x.by)),faltan=slot?[]:Object.keys(NOMBRES).filter(u=>ACEPTADOS.includes(u)&&!ya.has(u)&&u!==au);
   const hora=t=>{const x=new Date(t||0);return `${x.getDate()} ${MES[x.getMonth()]}. · ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`};
-  sheet('👁 Quién lo vio',`<button class="btn ${yaReac?'ghost':''}" data-act="vReac" data-k="${esc(d.k)}" data-id="${esc(d.id)}" style="margin-bottom:8px">${yaReac?'Quitar mi reacción':rxHtml(pl.d)+(pl.d.t||pl.d.i||pl.d.e&&pl.d.e!=='❤️'?'':' Me encanta')}</button>
-  <button class="btn ghost sm" data-act="vRxForm" data-k="${esc(d.k)}" data-id="${esc(d.id)}" style="margin-bottom:12px">🎨 Personalizar mi reacción</button>
-  ${ver.length?ver.map(x=>`<div class="rtp">${cara(x.by,38)}<div><b>${esc(nom(x.by))}</b><div style="color:var(--mu);font-size:13px">${hora(x.t)}</div></div>${+x.h===1?`<span style="margin-left:auto;text-align:right;max-width:46%;overflow-wrap:anywhere">${rxHtml(rxDe(x),30)}</span>`:''}</div>`).join(''):`<p style="color:var(--mu)">Todavía nadie lo abrió.</p>`}
-  ${faltan.length?`<div style="color:var(--mu);font-size:13px;margin-top:12px">Aún no lo vieron: ${faltan.map(u=>esc(nom(u))).join(', ')}</div>`:''}`)});
-async function reaccionar(k,id,rx){const lv=viLvl(k,id),rid=lv+'_'+U.user,m=await uno('records',rid),o={by:U.user,level:lv,score:0,ms:0,tot:0,t:(m&&m.t)||Date.now(),vi:1,h:rx?1:0};
-  if(rx){o.rt=rx.t||'';o.re=rx.e||'';o.ri=rx.i||''}await F.setDoc(ref('records',rid),o)}
-A.vReac=d=>unaVez('vrea',async()=>{const lv=viLvl(d.k,d.id),m=await uno('records',lv+'_'+U.user);
-  if(m&&+m.h===1)await reaccionar(d.k,d.id,null);else{const p=await miRx();await reaccionar(d.k,d.id,p.d)}
-  closeModal();await render();A.verVistas(d)});
-A.vRxForm=d=>intentar(async()=>{const p=(await miRx()).d,EM=['😍','🙏','🔥','😂','👏','🥹','💚','🎉','😮','👍'];
-  formu('Mi reacción','vRx',`<input type="hidden" name="k" value="${esc(d.k)}"><input type="hidden" name="id" value="${esc(d.id)}">
+  const at=`data-k="${esc(d.k)}" data-id="${esc(d.id)}" data-s="${esc(s)}"`;
+  box.innerHTML=`${s==='v'?'':`<button class="btn ${yaReac?'ghost':''}" data-act="vReac" ${at} style="margin-bottom:8px">${yaReac?'Quitar mi reacción':rxHtml(pl)+(pl.t||pl.i||pl.e&&pl.e!=='❤️'?'':' Me encanta')}</button>
+  <button class="btn ghost sm" data-act="vRxForm" ${at} style="margin-bottom:12px">🎨 Personalizar mi reacción</button>`}
+  ${ver.length?ver.map(x=>{const r=slotRx(x,s&&s!=='v'?s:'');return `<div class="rtp">${cara(x.by,38)}<div><b>${esc(nom(x.by))}</b><div style="color:var(--mu);font-size:13px">${hora(x.t)}</div></div>${r?`<span style="margin-left:auto;text-align:right;max-width:46%;overflow-wrap:anywhere">${rxHtml(r,30)}</span>`:''}</div>`}).join(''):`<p style="color:var(--mu)">${slot?'Todavía nadie reaccionó a esta pregunta.':'Todavía nadie lo abrió.'}</p>`}
+  ${faltan.length?`<div style="color:var(--mu);font-size:13px;margin-top:12px">Aún no lo vieron: ${faltan.map(u=>esc(nom(u))).join(', ')}</div>`:''}`}
+A.verVistas=d=>{const s=d.s||'',key=d.k+'|'+d.id;
+  sheet(s&&s!=='v'?'💬 Reacciones a esta pregunta':'👁 Quién lo vio',`<div id="vvb" data-key="${esc(key+'|'+s)}"><p style="color:var(--mu)">Cargando…</p></div>`);
+  pintaVistas(d);
+  intentar(async()=>{const[l,au]=await Promise.all([vistosDe(d.k,d.id),autorDe(d.k,d.id),miRx()]);
+    const mio=(VC[key]||[]).find(x=>x.by===U.user);if(mio&&!l.some(x=>x.by===U.user))l.push(mio);
+    VC[key]=l;AU[key]=au;pintaVistas(d);actualizaBotones(d.k,d.id)})};
+function fusiona(m,k,id,rx,s){const lv=viLvl(k,id),o={by:U.user,level:lv,score:0,ms:0,tot:0,t:(m&&m.t)||Date.now(),vi:1,h:(m&&+m.h)||0,rt:(m&&m.rt)||'',re:(m&&m.re)||'',ri:(m&&m.ri)||'',q:{...((m&&m.q)||{})}};
+  if(s&&s!=='v'){if(rx)o.q[s]={t:rx.t||'',e:rx.e||'',i:rx.i||''};else delete o.q[s]}
+  else{o.h=rx?1:0;o.rt=rx?rx.t||'':'';o.re=rx?rx.e||'':'';o.ri=rx?rx.i||'':''}return o}
+async function reaccionar(k,id,rx,s){const key=k+'|'+id,l=VC[key]||(VC[key]=[]),i=l.findIndex(x=>x.by===U.user),o=fusiona(i>=0?l[i]:null,k,id,rx,s);
+  if(i>=0)l[i]=o;else l.push(o);pintaVistas({k,id,s});actualizaBotones(k,id);
+  try{await F.setDoc(ref('records',o.level+'_'+U.user),o)}catch(e){console.error(e);toast(motivo(e),5000);const r=await vistosDe(k,id).catch(()=>null);if(r){VC[key]=r;pintaVistas({k,id,s});actualizaBotones(k,id)}}}
+A.vReac=d=>{const s=d.s||'',l=VC[d.k+'|'+d.id]||[],mio=l.find(x=>x.by===U.user);
+  if(slotRx(mio,s))reaccionar(d.k,d.id,null,s);else reaccionar(d.k,d.id,(MIRX&&MIRX.d)||RX0,s)};
+A.vRxForm=d=>{const p=((MIRX&&MIRX.d)||RX0),EM=['😍','🙏','🔥','😂','👏','🥹','💚','🎉','😮','👍'];
+  formu('Mi reacción','vRx',`<input type="hidden" name="k" value="${esc(d.k)}"><input type="hidden" name="id" value="${esc(d.id)}"><input type="hidden" name="s" value="${esc(d.s||'')}">
   <label>Palabra o frase (opcional)<input name="t" maxlength="30" value="${esc(p.t)}" placeholder="Ej. ¡Bendecido!"></label>
   <label>Emoji (opcional)<input name="e" maxlength="8" value="${esc(p.e)}" placeholder="Escribe o pega un emoji"></label>
   <div class="acc">${EM.map(e=>`<button type="button" data-act="vEmo" data-e="${e}">${e}</button>`).join('')}</div>
   <div id="pvx" style="margin:10px 0;text-align:center">${seguro(p.i)?`<img src="${esc(seguro(p.i))}" alt="" style="height:90px">`:''}</div>
   <label class="btn ghost sm" style="cursor:pointer">🖼️ Imagen o sticker<input type="file" name="fotoRx" accept="image/*" hidden></label>
   ${seguro(p.i)?`<label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" name="quitaI" value="1" style="width:auto"> Quitar mi imagen</label>`:''}
-  <p style="color:var(--mu);font-size:13px">La imagen se convierte en sticker con borde blanco. Si tienes un sticker guardado en tu galería, elígelo aquí.</p>`,'Guardar y reaccionar')});
+  <p style="color:var(--mu);font-size:13px">La imagen se convierte en sticker con borde blanco. Si tienes un sticker guardado en tu galería, elígelo aquí.</p>`,'Guardar y reaccionar')};
 A.vEmo=d=>{const i=document.querySelector('[name=e]');if(i)i.value=d.e};
 document.addEventListener('change',async e=>{const t=e.target;if(t.name!=='fotoRx'||!t.files[0])return;
   try{const b=await stickerBlob(t.files[0]);$('#pvx').innerHTML=`<img src="${URL.createObjectURL(b)}" alt="" style="height:90px">`}catch(x){console.warn(x)}});
@@ -2797,7 +2823,7 @@ SUB.vRx=f=>unaVez('vrx',async()=>{const d=Object.fromEntries(new FormData(f)),pl
   if(d.quitaI)x.i='';const fi=f.querySelector('[name=fotoRx]').files[0];
   if(fi){toast('Subiendo tu sticker…',60000);const b=await stickerBlob(fi);x.i=(await subirArchivo(new File([b],'reaccion.png',{type:'image/png'}),'photo',true)).url}
   if(!x.t&&!x.e&&!x.i)throw new Error('Pon una palabra, un emoji o una imagen');
-  pl.d=x;await guardarRx(pl);await reaccionar(d.k,d.id,x);closeModal();await render();A.verVistas({k:d.k,id:d.id});toast('Reacción guardada ✅')});
+  await guardarRx({id:pl.id,d:x});closeModal();A.verVistas({k:d.k,id:d.id,s:d.s||''});await reaccionar(d.k,d.id,x,d.s||'');toast('Reacción guardada ✅')});
 
 (async()=>{try{
   const[a,b,c]=await Promise.all(['app','auth','firestore'].map(n=>import(SDK+'firebase-'+n+'.js')));
