@@ -2734,25 +2734,32 @@ R.reto=async()=>{const o=await retoDv();try{if(!activo()||!o||!o.body)return o;c
     ${grupo.length?`<div style="margin-top:10px">${grupo.map(u=>`<div class="rtp">${cara(u,32)}<div><b>${esc(nom(u))}</b></div><span class="c">${cum[u]}/${idx+1}</span></div>`).join('')}</div>`:''}</div>`;
   const marca='<div class="card post"><b>👥 Cómo va el grupo</b>';if(o.body.includes(marca))o.body=o.body.replace(marca,card+marca)}catch(e){console.warn(e)}return o};
 
-/* ================= Visto por ================= */
-const VK={nota:'notes',sermon:'notes',producto:'notes',peticion:'prayers',carpeta:'folders',foto:'media',event:'events'};
+/* ================= Visto por (y corazón) ================= */
+const VK={nota:{c:'notes',n:1},sermon:{c:'notes',n:1},producto:{c:'notes',n:1},peticion:{c:'prayers'},carpeta:{c:'folders'},foto:{c:'media'},event:{c:'events'},
+  libro:{c:'books',h:1},vertop:{au:id=>String(id).split('~')[0],h:1},resumen:{au:id=>id,h:1,flota:1},mes:{au:()=>null,h:1,flota:1}};
 const viLvl=(k,id)=>'vi-'+k+'-'+String(id).replace(/[^\w-]/g,'_');
 const vistosDe=async(k,id)=>{const lv=viLvl(k,id);return(await leer('records','level','==',lv)).filter(x=>x.level===lv&&x.by)};
-Object.keys(VK).forEach(k=>{const orig=R[k];if(typeof orig!=='function')return;
+async function autorDe(k,id){const v=VK[k];if(v.au)return v.au(id);const d=await uno(v.c,id).catch(()=>null);if(!d)return undefined;if(v.n&&!d.shared)return undefined;return d.by}
+Object.keys(VK).forEach(k=>{const orig=R[k];if(typeof orig!=='function')return;const v=VK[k];
   R[k]=async id=>{const o=await orig(id);
-    try{if(!activo()||!o||typeof o.body!=='string')return o;
-      const doc=await uno(VK[k],id).catch(()=>null);if(!doc||(VK[k]==='notes'&&!doc.shared))return o;
+    try{if(!activo()||!o||typeof o.body!=='string'||!id||id==='q')return o;
+      if(k==='mes'&&!listoMes(id))return o;if(k==='resumen'&&!o.body.includes('class="rv"'))return o;
+      const au=await autorDe(k,id);if(au===undefined)return o;
       const lv=viLvl(k,id);let l=await vistosDe(k,id).catch(()=>[]);
-      if(doc.by!==U.user&&!l.some(x=>x.by===U.user)){const t=Date.now();
+      if(au!==U.user&&!l.some(x=>x.by===U.user)){const t=Date.now();
         try{await F.setDoc(ref('records',lv+'_'+U.user),{by:U.user,level:lv,score:0,ms:0,tot:0,t,vi:1});l.push({by:U.user,t})}catch(e){console.warn(e)}}
-      l=l.filter(x=>x.by!==doc.by);
-      o.body+=`<div class="pad" style="padding-top:0"><button class="card post" data-act="verVistas" data-k="${k}" data-id="${esc(id)}" style="width:100%;text-align:left;display:flex;align-items:center;gap:10px"><span style="font-size:20px">👁</span><b>${l.length?`Visto por ${l.length}`:'Todavía nadie lo vio'}</b></button></div>`}
+      const vi=l.filter(x=>x.by!==au).length,co=v.h?l.filter(x=>+x.h===1).length:0,txt=`${vi?`Visto por ${vi}`:'Todavía nadie lo vio'}${co?` · ❤️ ${co}`:''}`;
+      o.body+=v.flota?`<button data-act="verVistas" data-k="${k}" data-id="${esc(id)}" style="position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 96px);z-index:20;padding:10px 14px;border-radius:24px;background:#000a;color:#fff;font-weight:700;font-size:14px">👁 ${vi}${co?` · ❤️ ${co}`:''}</button>`
+        :`<div class="pad" style="padding-top:0"><button class="card post" data-act="verVistas" data-k="${k}" data-id="${esc(id)}" style="width:100%;text-align:left;display:flex;align-items:center;gap:10px"><span style="font-size:20px">👁</span><b>${txt}</b></button></div>`}
     catch(e){console.warn(e)}return o}});
-A.verVistas=d=>intentar(async()=>{await traerNombres();const l=(await vistosDe(d.k,d.id)).sort((a,b)=>(b.t||0)-(a.t||0)),doc=await uno(VK[d.k],d.id).catch(()=>null),
-  ya=new Set(l.map(x=>x.by)),faltan=Object.keys(NOMBRES).filter(u=>!ya.has(u)&&(!doc||u!==doc.by));
+A.verVistas=d=>intentar(async()=>{await traerNombres();const v=VK[d.k],au=await autorDe(d.k,d.id),l=(await vistosDe(d.k,d.id)).sort((a,b)=>(b.t||0)-(a.t||0)),
+  ver=l.filter(x=>x.by!==au),ya=new Set(l.map(x=>x.by)),faltan=Object.keys(NOMBRES).filter(u=>!ya.has(u)&&u!==au),mio=l.find(x=>x.by===U.user),co=l.filter(x=>+x.h===1).length;
   const hora=t=>{const x=new Date(t||0);return `${x.getDate()} ${MES[x.getMonth()]}. · ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`};
-  sheet('👁 Quién lo vio',`${l.length?l.filter(x=>!doc||x.by!==doc.by).map(x=>`<div class="rtp">${cara(x.by,38)}<div><b>${esc(nom(x.by))}</b><div style="color:var(--mu);font-size:13px">${hora(x.t)}</div></div></div>`).join(''):`<p style="color:var(--mu)">Todavía nadie lo abrió.</p>`}
+  sheet('👁 Quién lo vio',`${v.h?`<button class="btn ${mio&&+mio.h===1?'':'ghost'}" data-act="vCorazon" data-k="${esc(d.k)}" data-id="${esc(d.id)}" style="margin-bottom:12px">❤️ ${mio&&+mio.h===1?'Te encantó (tocá para quitar)':'Me encanta'}${co?' · '+co:''}</button>`:''}
+  ${ver.length?ver.map(x=>`<div class="rtp">${cara(x.by,38)}<div><b>${esc(nom(x.by))} ${+x.h===1?'❤️':''}</b><div style="color:var(--mu);font-size:13px">${hora(x.t)}</div></div></div>`).join(''):`<p style="color:var(--mu)">Todavía nadie lo abrió.</p>`}
   ${faltan.length?`<div style="color:var(--mu);font-size:13px;margin-top:12px">Aún no lo vieron: ${faltan.map(u=>esc(nom(u))).join(', ')}</div>`:''}`)});
+A.vCorazon=d=>unaVez('vcor',async()=>{const lv=viLvl(d.k,d.id),id=lv+'_'+U.user,m=await uno('records',id);
+  await F.setDoc(ref('records',id),{by:U.user,level:lv,score:0,ms:0,tot:0,t:(m&&m.t)||Date.now(),vi:1,h:m&&+m.h===1?0:1});closeModal();await render();A.verVistas(d)});
 
 (async()=>{try{
   const[a,b,c]=await Promise.all(['app','auth','firestore'].map(n=>import(SDK+'firebase-'+n+'.js')));
